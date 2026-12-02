@@ -99,10 +99,7 @@ Agents working without the window, and the terminal, get English; through the br
 - MP4 / MOV / M4V files with a video track.
 - Plays the first audio track. Every audio track is written.
 - A track that changes format in the middle of a part (a new sample description) is refused.
-- No thumbnails on the timeline yet.
-- Joins only parts that match; nothing is re-encoded, so parts in another format cannot be joined. Parts at different frame rates join when they are H.264; HEVC and AV1 parts must share one rate.
-- A part played at another frame rate than it was recorded at has no sound.
-- Split points and the join last while the program runs; they are not saved.
+- Split points and the join are not saved when the program closes.
 
 ## Build
 
