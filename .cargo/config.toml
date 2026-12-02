@@ -1,0 +1,3 @@
+# Cargo's output, with its cache, goes to build\ (git ignored) instead of target\.
+[build]
+target-dir = "build"

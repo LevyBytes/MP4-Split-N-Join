@@ -1,0 +1,57 @@
+name: Release
+
+# Run by hand on main (Actions, Release, Run workflow): the checks, then the release built from main's
+# commit, checked, attested and attached to a draft release whose tag, v<the version in Cargo.toml>,
+# is to mark that commit. No tag is pushed: publishing the draft, the maintainer's action, creates the
+# tag, and with release immutability on, locks it and the release's files.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  # The toolchain the program is built and tested with on the maintainer's machine.
+  RUSTUP_TOOLCHAIN: "1.100.0"
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    name: Build, check and draft the release
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # No cache: a release is built from main's commit and freshly downloaded dependencies.
+      - name: Rust toolchain
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --no-self-update
+      - name: ffmpeg for the release check
+        run: python scripts/ci.py ffmpeg "$env:RUNNER_TEMP\ffmpeg"
+      - name: Build, check and package
+        id: package
+        run: python scripts/ci.py package dist
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.zip
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.package.outputs.tag }}
+        run: |
+          $zip = (Get-ChildItem dist -Filter *.zip).FullName
+          gh release create $env:TAG $zip dist/SHA256SUMS.txt --draft --target $env:GITHUB_SHA --title "MP4 Split N Join $env:TAG" --notes-file dist/RELEASE_NOTES.md
