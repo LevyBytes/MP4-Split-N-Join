@@ -100,6 +100,7 @@ mod win {
         pub fn OpenProcessToken(process: HANDLE, access: u32, token: *mut HANDLE) -> BOOL;
         pub fn GetTokenInformation(token: HANDLE, class: u32, info: *mut c_void, len: u32, ret: *mut u32) -> BOOL;
         pub fn ConvertSidToStringSidW(sid: *mut c_void, out: *mut *mut u16) -> BOOL;
+        pub fn ConvertStringSidToSidW(sid: *const u16, out: *mut *mut c_void) -> BOOL;
         pub fn ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl: *const u16, revision: u32, sd: *mut *mut c_void, size: *mut u32) -> BOOL;
         pub fn GetSecurityInfo(handle: HANDLE, object_type: u32, info: u32, owner: *mut *mut c_void, group: *mut *mut c_void, dacl: *mut *mut c_void, sacl: *mut *mut c_void, sd: *mut *mut c_void) -> u32;
         pub fn ConvertSecurityDescriptorToStringSecurityDescriptorW(sd: *mut c_void, revision: u32, info: u32, out: *mut *mut u16, len: *mut u32) -> BOOL;
@@ -149,16 +150,58 @@ pub fn user_sid() -> Result<String, String> {
     }
     // SAFETY: TOKEN_USER begins with a SID_AND_ATTRIBUTES, which `buf` (8 byte aligned) holds.
     let sid = unsafe { (*(buf.as_ptr().cast::<win::SID_AND_ATTRIBUTES>())).Sid };
-    let mut text: *mut u16 = std::ptr::null_mut();
     // SAFETY: `sid` points into `buf`, alive here.
-    if unsafe { win::ConvertSidToStringSidW(sid, &mut text) } == 0 {
-        return Err("cannot read this account's identifier".into());
-    }
-    // SAFETY: allocated by ConvertSidToStringSidW.
-    unsafe { win::take_wide(text) }.ok_or_else(|| "cannot read this account's identifier".into())
+    unsafe { sid_text(sid) }.ok_or_else(|| "cannot read this account's identifier".into())
 }
 
-/// The access list of the pipe `file` is an end of, as SDDL (`D:P(A;;FA;;;S-1-5-21-…)`).
+/// The identifier `sid` points to, written in full (`S-1-5-21-…`).
+///
+/// # Safety
+/// `sid` points to a valid identifier for the length of the call.
+#[cfg(windows)]
+unsafe fn sid_text(sid: *mut core::ffi::c_void) -> Option<String> {
+    let mut text: *mut u16 = std::ptr::null_mut();
+    // SAFETY: a valid identifier, as the caller says.
+    if unsafe { win::ConvertSidToStringSidW(sid, &mut text) } == 0 {
+        return None;
+    }
+    // SAFETY: allocated by ConvertSidToStringSidW.
+    unsafe { win::take_wide(text) }
+}
+
+/// `sddl` with the account that ends each `(…)` entry written in full. Windows writes some
+/// accounts by a short name, such as `LA` for the built-in Administrator that GitHub's Windows
+/// runners run as, where [`user_sid`] always gives the full identifier.
+#[cfg(windows)]
+fn full_sids(sddl: &str) -> Result<String, String> {
+    let unreadable = || "cannot read the pipe's access list".to_owned();
+    let mut out = String::new();
+    let mut rest = sddl;
+    while let Some(open) = rest.find('(') {
+        let close = open + rest[open..].find(')').ok_or_else(unreadable)?;
+        let entry = &rest[open..close];
+        let at = entry.rfind(';').ok_or_else(unreadable)? + 1;
+        let account = win::wide(&entry[at..]);
+        let mut sid: *mut core::ffi::c_void = std::ptr::null_mut();
+        // SAFETY: a NUL-terminated account, short name or full; Windows allocates `sid`.
+        if unsafe { win::ConvertStringSidToSidW(account.as_ptr(), &mut sid) } == 0 {
+            return Err(unreadable());
+        }
+        // SAFETY: `sid` was just made, and is freed right after.
+        let full = unsafe { sid_text(sid) };
+        // SAFETY: allocated by ConvertStringSidToSidW.
+        unsafe { win::LocalFree(sid) };
+        out.push_str(&rest[..open]);
+        out.push_str(&entry[..at]);
+        out.push_str(&full.ok_or_else(unreadable)?);
+        rest = &rest[close..];
+    }
+    out.push_str(rest);
+    Ok(out)
+}
+
+/// The access list of the pipe `file` is an end of, as SDDL with each account in full
+/// (`D:P(A;;FA;;;S-1-5-21-…)`).
 #[cfg(windows)]
 pub fn access_of(file: &File) -> Result<String, String> {
     use std::os::windows::io::AsRawHandle;
@@ -178,7 +221,8 @@ pub fn access_of(file: &File) -> Result<String, String> {
         return Err("cannot read the pipe's access list".into());
     }
     // SAFETY: allocated by the conversion.
-    unsafe { win::take_wide(text) }.ok_or_else(|| "cannot read the pipe's access list".into())
+    let sddl = unsafe { win::take_wide(text) }.ok_or("cannot read the pipe's access list")?;
+    full_sids(&sddl)
 }
 
 /// The window's side: makes the pipe `pipe` (see [`pipe_name`]) and answers each request with
@@ -367,5 +411,17 @@ mod tests {
             assert!(own.starts_with(&format!(r"\\.\pipe\mp4splitnjoin-{}-", user_sid().unwrap())), "{own}");
         }
         assert!(craft_control_protocol::valid_token(PROTOCOL_TOKEN), "the protocol takes it");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn an_access_list_names_each_account_in_full() {
+        // the built-in Administrator, which GitHub's Windows runners run as, is written `LA`
+        let admin = full_sids("D:P(A;;FA;;;LA)").unwrap();
+        assert!(admin.starts_with("D:P(A;;FA;;;S-1-5-21-") && admin.ends_with("-500)"), "{admin}");
+        assert_eq!(full_sids("D:(A;;GA;;;WD)(A;;GR;;;SY)").unwrap(), "D:(A;;GA;;;S-1-1-0)(A;;GR;;;S-1-5-18)");
+        // an account already in full stays as it is
+        let own = format!("D:P(A;;FA;;;{})", user_sid().unwrap());
+        assert_eq!(full_sids(&own).unwrap(), own);
     }
 }
