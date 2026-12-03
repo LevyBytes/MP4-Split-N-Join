@@ -25,7 +25,7 @@
 //!
 //! `split/joined.rs`: [`join`] and [`join_at`].
 
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -110,22 +110,21 @@ fn failed(e: impl std::fmt::Display) -> SplitError {
 
 /// Write each of `parts` from `input`, in order.
 pub fn split(input: &Path, parts: &[Part], progress: &Progress) -> Result<(), SplitError> {
-    let src = File::open(input).map_err(|e| failed(format!("{}: {e}", input.display())))?;
-    let file = filmcraft_isobmff::open(&src).map_err(|e| failed(format!("{}: {e}", input.display())))?;
+    let src = crate::files::open(input).map_err(|e| failed(format!("{}: {e}", crate::files::shown(input))))?;
+    let file = filmcraft_isobmff::open(&src).map_err(|e| failed(format!("{}: {e}", crate::files::shown(input))))?;
     let tracks = track_times(&file);
     if tracks.is_empty() {
         return Err(failed(t!("error-nothing-to-copy")));
     }
-    let input_id = std::fs::canonicalize(input).ok();
     let x = Input { path: input.to_path_buf(), src, file, tracks };
     let mut plans = Vec::with_capacity(parts.len());
     for part in parts {
-        if input_id.is_some() && std::fs::canonicalize(&part.path).ok() == input_id {
-            return Err(failed(format!("{} is the file being split.", part.path.display())));
+        if crate::files::same(input, &part.path) {
+            return Err(failed(format!("{} is the file being split.", crate::files::shown(&part.path))));
         }
         let plan = plan_pieces(&x.file, part.start, part.end);
         if plan.is_empty() {
-            return Err(failed(format!("{}: the part is empty.", part.path.display())));
+            return Err(failed(format!("{}: the part is empty.", crate::files::shown(&part.path))));
         }
         plans.push(plan);
     }
@@ -137,17 +136,17 @@ pub fn split(input: &Path, parts: &[Part], progress: &Progress) -> Result<(), Sp
         if let Ok(mut current) = progress.current.lock() {
             current.clone_from(&part.path);
         }
-        let out = OpenOptions::new().read(true).write(true).create(true).truncate(true).open(&part.path).map_err(|e| failed(format!("{}: {e}", part.path.display())))?;
+        let out = crate::files::create(&part.path).map_err(|e| failed(format!("{}: {e}", crate::files::shown(&part.path))))?;
         // a part of a joined video that crosses a seam is written as a join of its pieces
         let result = match plan.as_slice() {
             [one] => write_part(&x.src, &x.file, &one.iter().flatten().copied().collect::<Vec<_>>(), BufFile::new(out), brand, progress),
             _ => write_join(std::slice::from_ref(&x), &vec![0; plan.len()], plan, BufFile::new(out), brand, progress),
         };
         if result.is_err() {
-            let _ = std::fs::remove_file(&part.path);
+            let _ = crate::files::remove(&part.path);
         }
         result.map_err(|e| match e {
-            SplitError::Failed(m) => SplitError::Failed(format!("{}: {m}", part.path.display())),
+            SplitError::Failed(m) => SplitError::Failed(format!("{}: {m}", crate::files::shown(&part.path))),
             e => e,
         })?;
     }

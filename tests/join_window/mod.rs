@@ -231,28 +231,29 @@ fn a_right_click_in_join_parts_takes_parts_out() {
         h.run_steps(3);
     }
     assert_eq!(h.state().joined(), [(1, 1), (1, 2), (1, 3), (2, 1)]);
+    // a row by its part and length, as screen readers read it
     let row = |h: &mut egui_kittest::Harness<'static, App>, label: &str| {
         h.get_by_label(&format!("{label}: go to it in the joined video")).click_secondary();
         h.run_steps(3);
     };
 
     // each row offers what applies where it is: the first has nothing before it
-    row(&mut h, "V1-P1");
+    row(&mut h, "V1-P1, 0:03.000");
     assert!(h.query_by_label("Remove the parts before this one").is_none(), "nothing before the first");
     h.get_by_label("Remove the parts after this one");
     h.get_by_label("Remove all parts from the join");
     h.get_by_label("Remove from the join").click();
     h.run_steps(3);
     assert_eq!(h.state().joined(), [(1, 2), (1, 3), (2, 1)]);
-    row(&mut h, "V1-P3");
+    row(&mut h, "V1-P3, 0:06.000");
     h.get_by_label("Remove the parts after this one").click();
     h.run_steps(3);
     assert_eq!(h.state().joined(), [(1, 2), (1, 3)]);
-    row(&mut h, "V1-P3");
+    row(&mut h, "V1-P3, 0:06.000");
     h.get_by_label("Remove the parts before this one").click();
     h.run_steps(3);
     assert_eq!(h.state().joined(), [(1, 3)]);
-    row(&mut h, "V1-P3");
+    row(&mut h, "V1-P3, 0:06.000");
     assert!(h.query_by_label("Remove the parts after this one").is_none() && h.query_by_label("Remove all parts from the join").is_none(), "the only part: nothing after it, no all");
     h.get_by_label("Remove from the join").click();
     h.run_steps(3);

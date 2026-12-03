@@ -5,7 +5,8 @@
 //! - `split_view.rs`: Split mode's transport, timeline and parts.
 //! - `join_view.rs`: Join mode's transport, timeline, parts and playback across seams.
 //! - `app/`: the rest of the window, a file for each subject: `tabs.rs`, `playback.rs`,
-//!   `export.rs`, `input.rs`, `toolbar.rs`, `columns.rs`, `dialogs.rs`, `spans.rs` and `text.rs`.
+//!   `export.rs`, `input.rs`, `toolbar.rs`, `columns.rs`, `dialogs.rs`, `spans.rs` and `text.rs`;
+//!   `ask.rs` asks questions and opens the file pickers.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -28,16 +29,19 @@ pub use crate::video::Row;
 use crate::video::Video;
 use crate::{language, t, timefmt};
 
+mod ask;
 mod columns;
 mod dialogs;
 mod export;
 mod input;
 mod playback;
+mod sessions;
 mod spans;
 mod tabs;
 mod text;
 mod toolbar;
 
+use ask::{Pick, Then};
 pub(crate) use columns::{diamond, pane_head};
 pub(crate) use spans::{detail_start, span_length, span_narrower, span_text, span_wider, wheel_notches, wheel_notches_at};
 pub(crate) use text::{clock, grouped, size_text};
@@ -144,7 +148,21 @@ pub(crate) enum Dialog {
     Keys,
     About,
     Licences,
-    Message { title: String, text: String },
+    /// ⋯ ▸ Language…: the system's language or a pack built in.
+    Language,
+    /// ⋯ ▸ Check for updates: GitHub's answer once it comes.
+    Updates(crate::updates::Check),
+    Message {
+        title: String,
+        text: String,
+    },
+    /// On Android, a question with Yes and No (on Windows and Linux the system's dialog asks it).
+    #[cfg(target_os = "android")]
+    Confirm {
+        title: String,
+        text: String,
+        then: Then,
+    },
 }
 
 /// A change to the split points or Keep and Skip of the video shown (split.remove, split.keep and
@@ -219,6 +237,12 @@ pub struct App {
     pub(crate) tape_hidden: Option<String>,
     /// What agents use: the bridge, the window's controls by id, their input.
     pub(crate) agents: crate::control::Agents,
+    /// The session as last saved, less its playheads, and when it last changed since.
+    pub(crate) session_saved: Option<crate::session::Session>,
+    pub(crate) session_changed: Option<Instant>,
+    /// On Android: what the document picker was asked, and an export waiting for a folder.
+    #[cfg(target_os = "android")]
+    pub(crate) android: ask::AndroidState,
 }
 
 impl App {
@@ -227,6 +251,8 @@ impl App {
         cc.egui_ctx.set_theme(settings.theme.preference());
         language::choose(settings.language.as_deref());
         let mut app = App::make(cc.egui_ctx.clone(), settings, decoding);
+        // the session Remember settings kept, then a recording the program was started with
+        app.reopen_session();
         if let Some(f) = file {
             app.open_file(&f);
         }
@@ -235,9 +261,15 @@ impl App {
 
     /// The app without a window, for agents (`--mcp`) and the terminal: the same videos, parts,
     /// join and exports, run by the same commands, in English. It never writes the settings file.
-    pub fn headless(mut settings: Settings, decoding: Decoding) -> App {
-        settings.no_save = true;
+    pub fn headless(settings: Settings, decoding: Decoding) -> App {
         language::choose(Some("en"));
+        App::without_window(settings, decoding)
+    }
+
+    /// An app without a window that leaves the language as it is, for agents beside a window in the
+    /// same program (Android's): it writes no settings.
+    pub fn without_window(mut settings: Settings, decoding: Decoding) -> App {
+        settings.no_save = true;
         let mut app = App::make(egui::Context::default(), settings, decoding);
         app.agents.headless = true;
         app.animations = false;
@@ -269,6 +301,10 @@ impl App {
             animations: animations_on(),
             tape_hidden: None,
             agents: crate::control::Agents::default(),
+            session_saved: None,
+            session_changed: None,
+            #[cfg(target_os = "android")]
+            android: ask::AndroidState::default(),
         }
     }
 
@@ -327,6 +363,10 @@ impl App {
     pub fn remembers_settings(&self) -> bool {
         self.settings.remember
     }
+    /// Check for updates' dialog with `answer` as GitHub's (the window tests ask no one).
+    pub fn show_updates(&mut self, answer: crate::updates::Answer) {
+        self.dialog = Dialog::Updates(crate::updates::Check::answered(answer));
+    }
     /// Language (in ⋯): the pack chosen, or `None` for the system's language.
     pub fn language_choice(&self) -> Option<&str> {
         self.settings.language.as_deref()
@@ -373,6 +413,8 @@ fn animations_on() -> bool {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        #[cfg(target_os = "android")]
+        self.android_frame(&ctx);
         // the controls as the last frame drew them, then what agents ask of them
         self.agents.elements = look::take_elements(&ctx);
         self.serve_agents();
@@ -398,6 +440,7 @@ impl eframe::App for App {
         egui::CentralPanel::default().frame(Frame::new().fill(if self.videos.is_empty() { p.surface } else { p.video })).show(ui, |ui| self.main_column(ui, &p));
         self.dialogs(&ctx, &p);
         self.settle_agents();
+        self.keep_session(&ctx);
     }
 
     /// An agent's clicks, drags, keys and text, a step a frame, in a window that need not have the
@@ -417,7 +460,6 @@ impl eframe::App for App {
         if let Some(t) = self.job.as_mut().and_then(|j| j.thread.take()) {
             let _ = t.join();
         }
-        self.settings.window = self.place;
-        self.settings.save();
+        self.save_settings();
     }
 }

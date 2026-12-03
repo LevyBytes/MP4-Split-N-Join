@@ -9,13 +9,16 @@
 //! CI, where they fail. Nothing here presses play, so no sound is played.
 //!
 //! - `join_window/`: the window in Join mode.
+//! - `session_window/`: sessions exported, imported and kept, and Check for updates.
 //! - `bridge/`: an agent working this window through the `--control` bridge.
 
 mod bridge;
 mod common;
 mod join_window;
+mod reader_window;
 #[path = "agents/session.rs"]
 mod session;
+mod session_window;
 
 use std::path::{Path, PathBuf};
 
@@ -97,7 +100,7 @@ fn remember_settings_is_off_until_turned_on_in_more() {
     let mut h = common::window(None, ThemeChoice::Light, size(), false, |_| {});
     assert!(!h.state().remembers_settings(), "off at first: nothing is written beside the program");
     for on in [true, false] {
-        h.get_by_label("More: theme, language, settings, keys, about").click();
+        h.get_by_label("More: theme, language, settings, sessions, updates, keys, about").click();
         h.run_steps(2);
         h.get_by_label("Remember settings").click();
         h.run_steps(2);
@@ -108,17 +111,22 @@ fn remember_settings_is_off_until_turned_on_in_more() {
 }
 
 #[test]
-fn language_follows_the_system_until_one_is_chosen_in_more() {
+fn language_follows_the_system_until_one_is_chosen_in_its_dialog() {
     let mut h = common::window(None, ThemeChoice::Light, size(), false, |s| s.language = None);
     let system = if cfg!(windows) { "Windows display language" } else { "The system's language" };
     for (label, chosen) in [("English", Some("en")), (system, None)] {
-        h.get_by_label("More: theme, language, settings, keys, about").click();
+        h.get_by_label("More: theme, language, settings, sessions, updates, keys, about").click();
         h.run_steps(2);
+        // the menu names the dialog; the languages are in it, not in the menu
+        assert!(h.query_by_label(label).is_none(), "{label} is in the dialog, not the menu");
+        h.get_by_label("Language…").click();
+        h.run_steps(3);
         h.get_by_label(label).click();
         h.run_steps(2);
         assert_eq!(h.state().language_choice(), chosen, "{label}");
-        h.key_press(Key::Escape);
+        h.get_by_label("OK").click();
         h.run_steps(2);
+        assert!(h.query_by_label(label).is_none(), "OK closes the dialog");
     }
     // every pack built in is offered by its own name, English first
     assert_eq!(mp4splitnjoin::language::available()[0], ("en", "English".to_owned()));
@@ -130,7 +138,7 @@ fn about_tells_the_story_and_links_its_sources_and_support() {
     // decoding as the program says it on Windows, where Media Foundation decodes in hardware
     let mut h = common::window_decoding(Decoding::Hardware("Media Foundation".into()), None, ThemeChoice::Light, size(), true, |_| {});
     h.run_steps(3);
-    h.get_by_label("More: theme, language, settings, keys, about").click();
+    h.get_by_label("More: theme, language, settings, sessions, updates, keys, about").click();
     h.run_steps(2);
     h.get_by_label("About").click();
     // a new window is measured unseen in its next frame; from the frame it is first shown it

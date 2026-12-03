@@ -51,11 +51,21 @@ impl Pack {
     /// so that the line takes its direction from the language's own words and the value keeps its
     /// order; one that runs the same way, or has no letters, goes in as it is.
     pub fn format(&self, id: &str, args: Option<&FluentArgs>) -> Option<String> {
-        let pattern = self.bundle.get_message(id)?.value()?;
+        self.format_for(id, args, false)
+    }
+
+    /// [`Pack::format`], and on a touch screen (`touch`) the message's `.touch` text first when it
+    /// has one: its words without a key or the mouse ("Open a recording", not "… (Ctrl+O)").
+    pub fn format_for(&self, id: &str, args: Option<&FluentArgs>, touch: bool) -> Option<String> {
+        let message = self.bundle.get_message(id)?;
         let isolated = args.and_then(|a| isolate(a, self.rtl));
-        let mut errors = Vec::new();
-        let text = self.bundle.format_pattern(pattern, isolated.as_ref().or(args), &mut errors);
-        (errors.is_empty() && !text.trim().is_empty()).then(|| text.into_owned())
+        let args = isolated.as_ref().or(args);
+        let touched = if touch { message.get_attribute("touch").map(|a| a.value()) } else { None };
+        touched.into_iter().chain(message.value()).find_map(|pattern| {
+            let mut errors = Vec::new();
+            let text = self.bundle.format_pattern(pattern, args, &mut errors);
+            (errors.is_empty() && !text.trim().is_empty()).then(|| text.into_owned())
+        })
     }
 
     /// The pack's own name for its language (`language-name`), or its tag.
@@ -119,12 +129,18 @@ pub fn directions(text: &str) -> (bool, bool) {
 
 /// Message `id` from `chosen` (an index into `packs`, where English is first), or from English.
 pub fn resolve(packs: &[Pack], chosen: usize, id: &str, args: Option<&FluentArgs>) -> String {
+    resolve_on(packs, chosen, id, args, false)
+}
+
+/// [`resolve`], with each pack's `.touch` text first on a touch screen (`touch`): the chosen pack's,
+/// then its usual text, then English's the same way.
+pub fn resolve_on(packs: &[Pack], chosen: usize, id: &str, args: Option<&FluentArgs>, touch: bool) -> String {
     if chosen != 0
-        && let Some(text) = packs.get(chosen).and_then(|p| p.format(id, args))
+        && let Some(text) = packs.get(chosen).and_then(|p| p.format_for(id, args, touch))
     {
         return text;
     }
-    packs.first().and_then(|p| p.format(id, args)).unwrap_or_else(|| {
+    packs.first().and_then(|p| p.format_for(id, args, touch)).unwrap_or_else(|| {
         debug_assert!(false, "`{id}` is not in en.ftl");
         String::new()
     })
@@ -133,9 +149,12 @@ pub fn resolve(packs: &[Pack], chosen: usize, id: &str, args: Option<&FluentArgs
 static LOADED: LazyLock<Vec<Pack>> = LazyLock::new(|| PACKS.iter().filter_map(|&(tag, text)| Pack::load(tag, text)).collect());
 static CHOSEN: AtomicUsize = AtomicUsize::new(0);
 
+/// Android's screen is touched: no key or mouse in the window's words.
+pub const TOUCH: bool = cfg!(target_os = "android");
+
 /// Message `id` in the language in use; see [`t!`](crate::t).
 pub fn text(id: &str, args: Option<&FluentArgs>) -> String {
-    resolve(&LOADED, CHOSEN.load(Ordering::Relaxed), id, args)
+    resolve_on(&LOADED, CHOSEN.load(Ordering::Relaxed), id, args, TOUCH)
 }
 
 /// Use the pack `tag`, or the system's language when `None` (or when no pack has that tag).
@@ -424,6 +443,52 @@ mod tests {
             }
             let loaded = Pack::load(tag, text).unwrap();
             assert_ne!(loaded.name(), tag, "{tag}.ftl names its language");
+        }
+    }
+
+    #[test]
+    fn on_a_touch_screen_a_message_s_touch_text_comes_first() {
+        let english = "language-name = English\nopen = Open (Ctrl+O)\n    .touch = Open\nplain = Plain\n";
+        let german = "language-name = Deutsch\nopen = Öffnen (Strg+O)\n    .touch = Öffnen\nplain = Schlicht\n";
+        let packs = [Pack::load("en", english).unwrap(), Pack::load("de", german).unwrap()];
+        assert_eq!(resolve_on(&packs, 1, "open", None, true), "Öffnen");
+        assert_eq!(resolve_on(&packs, 1, "open", None, false), "Öffnen (Strg+O)", "with a keyboard and a mouse");
+        assert_eq!(resolve_on(&packs, 1, "plain", None, true), "Schlicht", "no touch text: the usual one");
+        let packs = [Pack::load("en", english).unwrap(), Pack::load("de", "language-name = Deutsch\nopen = Öffnen (Strg+O)\n").unwrap()];
+        assert_eq!(resolve_on(&packs, 1, "open", None, true), "Öffnen (Strg+O)", "the pack's own words before English's touch text");
+    }
+
+    /// The messages with a `.touch` text in a pack's text.
+    fn touched(text: &str) -> BTreeSet<&str> {
+        let mut out = BTreeSet::new();
+        let mut current = None;
+        for line in text.lines() {
+            if let Some((id, _)) = line.split_once(" =").filter(|(id, _)| id.starts_with(|c: char| c.is_ascii_lowercase())) {
+                current = Some(id);
+            } else if line.starts_with("    .touch = ") {
+                out.extend(current);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn every_pack_has_english_s_touch_texts_and_each_leaves_the_keys_out() {
+        let english = touched(PACKS[0].1);
+        assert!(english.contains("toolbar-open-name") && english.len() > 30, "{english:?}");
+        for &(tag, text) in PACKS.iter() {
+            assert_eq!(touched(text), english, "{tag}.ftl's touch texts");
+            let pack = Pack::load(tag, text).unwrap();
+            let names = messages(text);
+            for id in &english {
+                let mut args = FluentArgs::new();
+                for name in &names[id] {
+                    args.set(name.to_string(), "V1-P2");
+                }
+                let touch = pack.format_for(id, Some(&args), true).unwrap();
+                assert_ne!(touch, pack.format_for(id, Some(&args), false).unwrap(), "{tag}.ftl: `{id}`'s touch text does not format");
+                assert!(!touch.contains(['(', '（']) && !["Ctrl+", "Shift+", "Alt+"].iter().any(|k| touch.contains(k)), "{tag}.ftl: `{id}` keeps a key: {touch}");
+            }
         }
     }
 }

@@ -23,7 +23,7 @@ impl App {
                 let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 let cut = name.rfind("-joined").unwrap_or(name.len());
                 let shown = look::fit_middle(ui, &name[..cut], &name[cut..], &look::regular(12.0), ui.available_width());
-                ui.label(RichText::new(shown).font(look::regular(12.0)).color(p2.ink)).on_hover_text(file.display().to_string());
+                ui.label(RichText::new(shown).font(look::regular(12.0)).color(p2.ink)).on_hover_text(crate::files::shown(&file));
             } else {
                 // the name's line kept while the join is empty, so adding the first part moves
                 // nothing above Save to
@@ -344,7 +344,7 @@ impl App {
 pub(super) fn join_row(ui: &mut egui::Ui, p: &Palette, v: &crate::video::Video, piece: &Piece, place: usize, length: &str, note: Option<String>, current: bool, off: bool, idle: bool) -> (Rect, egui::Response, bool) {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 48.0), if idle { Sense::click_and_drag() } else { Sense::click() });
     let label = colours::name(piece.video, piece.part);
-    let row_name = t!("join-row-name", label = label.as_str());
+    let row_name = t!("join-row-name", label = label.as_str(), length = length);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &row_name));
     look::element(ui, format!("join.row.{place}"), row_name, &response, true);
     let painter = ui.painter();

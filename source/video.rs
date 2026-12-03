@@ -44,7 +44,7 @@ pub struct Video {
 impl Video {
     pub fn open(path: &Path, number: usize, ctx: &egui::Context) -> Result<Video, String> {
         let movie = Movie::open(path)?;
-        let bytes = std::fs::metadata(path).map_or(0, |m| m.len());
+        let bytes = crate::files::len(path).unwrap_or(0);
         let hours = timefmt::shows_hours(movie.timeline.duration);
         let player = Player::new(&movie, ctx.clone());
         let pos = movie.timeline.frames.first().copied().unwrap_or(Tick::ZERO);

@@ -390,7 +390,7 @@ fn reference<'a>(formats: &[Option<&'a Format>]) -> Option<&'a Format> {
 /// `<stem>-joined.<ext>` in `folder`, or `-joined-02` and on when that is taken.
 fn joined_path(folder: &Path, stem: &str, ext: &str) -> PathBuf {
     let at = |n: usize| folder.join(if n == 1 { format!("{stem}-joined.{ext}") } else { format!("{stem}-joined-{n:02}.{ext}") });
-    (1..10_000).map(at).find(|f| !f.exists()).unwrap_or_else(|| at(1))
+    (1..10_000).map(at).find(|f| !crate::files::exists(f)).unwrap_or_else(|| at(1))
 }
 
 #[cfg(test)]

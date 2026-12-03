@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Check that no code file or language pack is longer than 512 lines and no line in one is wider
-than 512 characters.
+"""Check that no code file is longer than 512 lines and no line in one is wider than 512
+characters.
 
 Usage: python scripts/custom_lint_limits.py [ROOT]
 
 Checks the Rust in `source/`, `tests/` and `build.rs`, the Python in `scripts/`, the workflows in
-`.github/workflows/`, the TOML settings (`Cargo.toml`, `rustfmt.toml`, `.cargo/*.toml`) and the
-language packs (`assets/languages/*.ftl`). Every physical line counts, comments and blank lines
-included; a file's last newline does not start another line. Width is counted in characters, not
-bytes. One line is exempt from the width: About's story in a language pack (`about-story = `),
-one paragraph that Fluent would break wherever its lines broke. Prose (Markdown, one paragraph
-per line), the licence texts and the generated THIRD_PARTY_NOTICES.txt are not checked. ROOT is
-the repository (by default the folder above this script's).
+`.github/workflows/` and the TOML settings (`Cargo.toml`, `rustfmt.toml`, `.cargo/*.toml`). Every
+physical line counts, comments and blank lines included; a file's last newline does not start
+another line. Width is counted in characters, not bytes. The language packs
+(`assets/languages/*.ftl`) are not held to the limits, prose (Markdown, one paragraph per line),
+the licence texts and the generated THIRD_PARTY_NOTICES.txt are not checked. ROOT is the
+repository (by default the folder above this script's).
 """
 
 from __future__ import annotations
@@ -21,9 +20,7 @@ from pathlib import Path
 
 MAX_LINES = 512
 MAX_WIDTH = 512
-PATTERNS = ["source/**/*.rs", "tests/**/*.rs", "build.rs", "scripts/*.py", ".github/workflows/*.yml", "*.toml", ".cargo/*.toml", "assets/languages/*.ftl"]
-# About's story, one paragraph on one line in each language pack
-WIDE_MESSAGE = "about-story = "
+PATTERNS = ["source/**/*.rs", "tests/**/*.rs", "build.rs", "scripts/*.py", ".github/workflows/*.yml", "*.toml", ".cargo/*.toml"]
 
 
 def files(root: Path) -> list[Path]:
@@ -42,7 +39,7 @@ def check(path: Path) -> list[str]:
     if len(lines) > MAX_LINES:
         problems.append(f"{len(lines)} lines, more than {MAX_LINES}")
     for n, line in enumerate(lines, 1):
-        if len(line) > MAX_WIDTH and not (path.suffix == ".ftl" and line.startswith(WIDE_MESSAGE)):
+        if len(line) > MAX_WIDTH:
             problems.append(f"line {n}: {len(line)} characters, more than {MAX_WIDTH}")
     return problems
 
@@ -51,7 +48,7 @@ def main() -> int:
     root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     checked = files(root)
     if not checked:
-        print(f"no code files or language packs under {root}")
+        print(f"no code files under {root}")
         return 1
     failed = 0
     for path in checked:

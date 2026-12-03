@@ -82,10 +82,12 @@ impl App {
         let corners = [zone.left_top(), zone.right_top(), zone.right_bottom(), zone.left_bottom(), zone.left_top()];
         ui.painter().extend(Shape::dashed_line(&corners, Stroke::new(2.0, p.control_line), 6.0, 4.0));
         look::icon(ui.painter(), Icon::Film, pos2(zone.center().x, zone.top() + 66.0), 44.0, p.muted);
-        look::text(ui, pos2(zone.center().x, zone.top() + 120.0), Align2::CENTER_CENTER, t!("drop-title"), look::semibold(20.0), p.ink);
+        // nothing can be dropped on the window on Android, so there it asks to open one
+        let (title, label) = if cfg!(target_os = "android") { (t!("open-title"), t!("toolbar-open")) } else { (t!("drop-title"), t!("drop-open")) };
+        look::text(ui, pos2(zone.center().x, zone.top() + 120.0), Align2::CENTER_CENTER, title, look::semibold(20.0), p.ink);
         look::text(ui, pos2(zone.center().x, zone.top() + 152.0), Align2::CENTER_CENTER, t!("drop-formats"), look::regular(13.0), p.muted);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_center_size(pos2(zone.center().x, zone.top() + 204.0), vec2(zone.width(), 36.0))).layout(Layout::top_down(Align::Center)));
-        let (label, key) = (t!("drop-open"), t!("key-ctrl-o"));
+        let key = t!("key-ctrl-o");
         let mut button = Button::new(Kind::Primary, &label).id("empty.open").key(&key);
         button.strong_text = true;
         if button.show(&mut child).clicked() {
@@ -184,7 +186,7 @@ impl App {
                 });
             });
             if let Some(folder) = &folder {
-                let whole = folder.display().to_string();
+                let whole = crate::files::shown(folder);
                 let cut = whole.rfind(['\\', '/']).map_or(0, |i| i + 1);
                 let shown = look::fit_middle(ui, &whole[..cut], &whole[cut..], &look::regular(12.0), ui.available_width());
                 ui.label(RichText::new(shown).font(look::regular(12.0)).color(p.ink)).on_hover_text(&whole);
@@ -192,18 +194,12 @@ impl App {
             extra(ui);
         });
         if change {
-            let mut picker = rfd::FileDialog::new().set_title(t!("save-to"));
-            if let Some(f) = &folder {
-                picker = picker.set_directory(f);
-            }
-            if let Some(dir) = picker.pick_folder() {
-                self.settings.save_dir = Some(dir);
-            }
+            self.pick(Pick::SaveFolder, "", folder);
         }
     }
 
     pub(super) fn recent_pane(&mut self, ui: &mut egui::Ui, p: &Palette) {
-        let folder = self.settings.last_dir.as_ref().map(|d| d.display().to_string()).unwrap_or_default();
+        let folder = self.settings.last_dir.as_deref().map(crate::files::shown).unwrap_or_default();
         pane_head(ui, p, &t!("recent-title"), "", &folder);
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let mut chosen = None;
@@ -215,7 +211,7 @@ impl App {
                 });
             }
             for (k, r) in self.settings.recent.iter().enumerate() {
-                let missing = !r.path.exists();
+                let missing = !crate::files::exists(&r.path);
                 let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), if missing { Sense::hover() } else { Sense::click() });
                 let name = r.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 let open = t!("recent-open", name = name.as_str());
@@ -254,9 +250,12 @@ pub(crate) fn pane_head(ui: &mut egui::Ui, p: &Palette, title: &str, count: &str
         ui.spacing_mut().item_spacing.y = 0.0;
         ui.horizontal(|ui| {
             ui.label(RichText::new(title).font(look::semibold(14.0)).color(p.ink));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(RichText::new(count).font(look::regular(12.0)).color(p.muted));
-            });
+            // no count, no label: an empty one would be a stop for screen readers with nothing to read
+            if !count.is_empty() {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.label(RichText::new(count).font(look::regular(12.0)).color(p.muted));
+                });
+            }
         });
         if !summary.is_empty() {
             ui.add(egui::Label::new(RichText::new(summary).font(look::regular(12.0)).color(p.muted)).truncate());
@@ -285,7 +284,9 @@ pub(super) fn open_with_default(path: &Path) {
     let _ = std::process::Command::new("explorer.exe").arg(path).spawn();
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("open").arg(path).spawn();
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(target_os = "android")]
+    crate::android::show_folder(path);
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
     let _ = std::process::Command::new("xdg-open").arg(path).spawn();
 }
 

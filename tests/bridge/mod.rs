@@ -40,7 +40,10 @@ fn an_agent_works_the_open_window_through_the_bridge() {
     // a name of the test's own, so it never meets a window the owner started with --control
     let name = format!("test-bridge-{}", std::process::id());
     let pipe_path = h.state_mut().listen(Some(&name)).unwrap();
+    #[cfg(windows)]
     assert_eq!(pipe_path, format!(r"\\.\pipe\mp4splitnjoin-{name}"));
+    #[cfg(target_os = "linux")]
+    assert_eq!(pipe_path, format!("{}/mp4splitnjoin-{name}.sock", std::env::var("XDG_RUNTIME_DIR").unwrap()));
     let beside = std::env::current_exe().unwrap().with_file_name("mp4splitnjoin-control.json");
     assert!(!beside.exists(), "nothing written beside the program to say where the window is");
     let second = h.state_mut().listen(Some(&name)).unwrap_err();
@@ -48,10 +51,26 @@ fn an_agent_works_the_open_window_through_the_bridge() {
 
     // only this account may open the pipe, and a line without the protocol's token closes it
     {
-        let probe = std::fs::OpenOptions::new().read(true).write(true).open(&pipe_path).unwrap();
-        let acl = pipe::access_of(&probe).unwrap();
-        let sid = pipe::user_sid().unwrap();
-        assert!(acl.starts_with("D:P") && acl.matches("(A;").count() == 1 && acl.contains(&sid), "{acl}");
+        #[cfg(windows)]
+        let probe = {
+            let probe = std::fs::OpenOptions::new().read(true).write(true).open(&pipe_path).unwrap();
+            let acl = pipe::access_of(&probe).unwrap();
+            let sid = pipe::user_sid().unwrap();
+            assert!(acl.starts_with("D:P") && acl.matches("(A;").count() == 1 && acl.contains(&sid), "{acl}");
+            probe
+        };
+        // the socket is the owner's alone, in a folder only this account can open, and the window
+        // sees this account at the other end
+        #[cfg(target_os = "linux")]
+        let probe = {
+            use std::os::unix::fs::MetadataExt;
+            let m = std::fs::symlink_metadata(&pipe_path).unwrap();
+            assert_eq!((m.mode() & 0o777, m.uid()), (0o600, pipe::uid()));
+            pipe::runtime_folder(std::env::var_os("XDG_RUNTIME_DIR"), pipe::uid()).unwrap();
+            let probe = std::os::unix::net::UnixStream::connect(&pipe_path).unwrap();
+            assert_eq!(pipe::peer_uid(&probe), Some(pipe::uid()));
+            probe
+        };
         writeln!(&probe, "{}", json!({"id": 1, "token": "f".repeat(64), "method": "doc", "params": {}})).unwrap();
         let mut reader = BufReader::new(&probe);
         let mut line = String::new();
@@ -139,5 +158,7 @@ fn an_agent_works_the_open_window_through_the_bridge() {
 
     assert!(s.close().success());
     h.state_mut().stop_listening();
+    #[cfg(target_os = "linux")]
+    assert!(!std::path::Path::new(&pipe_path).exists(), "the window's socket is deleted when it stops answering");
     assert!(!beside.exists(), "and nothing written by the end");
 }

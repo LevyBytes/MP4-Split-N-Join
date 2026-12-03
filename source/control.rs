@@ -147,8 +147,8 @@ fn parse_key(text: &str) -> Result<(Key, Modifiers), String> {
 }
 
 impl App {
-    /// The window answers the bridge: start listening on the pipe for this Windows account and
-    /// session, or on `name`'s (`--pipe`). Nothing is written to say where; returns the pipe.
+    /// The window answers the bridge: start listening on the pipe (Windows) or socket (Linux) for
+    /// this account, or on `name`'s (`--pipe`). Nothing is written to say where; returns its path.
     pub fn listen(&mut self, name: Option<&str>) -> Result<String, String> {
         let name = pipe::pipe_name(name)?;
         let (tx, rx) = mpsc::channel::<Request>();
@@ -176,9 +176,12 @@ impl App {
         }
     }
 
-    /// Stop answering the bridge (its connections close; the pipe goes when the program ends).
+    /// Stop answering the bridge: its connections close, and on Linux its socket file is deleted
+    /// (a Windows pipe goes when the program ends).
     pub fn stop_listening(&mut self) {
-        self.agents.pipe = None;
+        if let Some(pipe) = self.agents.pipe.take() {
+            pipe::forget(&pipe);
+        }
         self.agents.requests = None;
     }
 

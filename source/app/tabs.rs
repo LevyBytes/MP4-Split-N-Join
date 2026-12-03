@@ -4,15 +4,7 @@ use super::*;
 
 impl App {
     pub(super) fn open_dialog(&mut self) {
-        let mut d = rfd::FileDialog::new().set_title(t!("open-title")).add_filter(t!("open-filter"), &["mp4", "m4v", "mov"]).add_filter(t!("open-all"), &["*"]);
-        if let Some(dir) = &self.settings.last_dir {
-            d = d.set_directory(dir);
-        }
-        if let Some(paths) = d.pick_files() {
-            for path in paths {
-                self.open(&path);
-            }
-        }
+        self.pick(Pick::Videos, "", self.settings.last_dir.clone());
     }
 
     /// Open `path` from the window (file.open); a file that cannot be opened says why in a dialog.
@@ -25,7 +17,7 @@ impl App {
     /// Open `path` in a tab of its own and show it (or show its tab when it is open already); its
     /// number.
     pub(crate) fn open_video(&mut self, path: &Path) -> Result<usize, String> {
-        let same = |a: &Path| std::fs::canonicalize(a).ok().zip(std::fs::canonicalize(path).ok()).is_some_and(|(x, y)| x == y) || a == path;
+        let same = |a: &Path| crate::files::same(a, path);
         if let Some(i) = self.videos.iter().position(|v| same(v.path())) {
             self.activate(i);
             return Ok(self.videos[i].number);
@@ -72,10 +64,8 @@ impl App {
         let number = self.videos[i].number;
         let joined = self.join.count_of(number);
         if joined > 0 {
-            let answer = rfd::MessageDialog::new().set_title(t!("close-title")).set_description(t!("close-text", number = number, count = joined)).set_buttons(rfd::MessageButtons::YesNo).set_level(rfd::MessageLevel::Warning).show();
-            if answer != rfd::MessageDialogResult::Yes {
-                return;
-            }
+            self.confirm(t!("close-title"), t!("close-text", number = number, count = joined), Then::Close(number));
+            return;
         }
         self.press(Command::FileClose { video: Some(number), remove_from_join: true });
     }

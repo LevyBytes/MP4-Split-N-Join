@@ -1,8 +1,10 @@
 name: Release
 
 # Run by hand on main (Actions, Release, Run workflow): the checks, then the release built from main's
-# commit, checked, attested and attached to a draft release whose tag, v<the version in Cargo.toml>,
-# is to mark that commit. No tag is pushed: publishing the draft, the maintainer's action, creates the
+# commit: the Windows program, the Linux AppImages (64 bit PCs and ARM) and the Android app, each
+# checked, then a draft release with all of them, their SHA-256 and attestations, whose tag,
+# v<the version in Cargo.toml>, is to mark that commit. The Android app is signed with the key in the
+# repository's secrets MP4_ANDROID_KEYSTORE_BASE64, MP4_ANDROID_KEY_ALIAS and MP4_ANDROID_KEY_PASSWORD. No tag is pushed: publishing the draft, the maintainer's action, creates the
 # tag, and with release immutability on, locks it and the release's files.
 on:
   workflow_dispatch:
@@ -19,16 +21,12 @@ jobs:
   checks:
     uses: ./.github/workflows/checks.yml
 
-  release:
-    name: Build, check and draft the release
+  windows:
+    name: Build and check the Windows program
     needs: checks
     if: github.ref == 'refs/heads/main'
     runs-on: windows-2025
     timeout-minutes: 90
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,16 +40,127 @@ jobs:
       - name: ffmpeg for the release check
         run: python scripts/ci.py ffmpeg "$env:RUNNER_TEMP\ffmpeg"
       - name: Build, check and package
-        id: package
         run: python scripts/ci.py package dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: dist/mp4splitnjoin.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  # Ubuntu 22.04, the oldest Linux GitHub offers, so the AppImages run there and on newer systems
+  linux:
+    name: Build and check the AppImage (${{ matrix.arch }})
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: x86_64
+          - runner: ubuntu-22.04-arm
+            arch: aarch64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev
+      - name: Rust toolchain
+        run: python scripts/ci.py rust
+      - name: ffmpeg for the release check
+        run: python scripts/ci.py ffmpeg "$RUNNER_TEMP/ffmpeg"
+      - name: Build, check and package
+        run: python scripts/ci_appimage.py package dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Build, sign and check the Android app
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Rust toolchain and Android's processors
+        run: |
+          python scripts/ci.py rust
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-linux-android x86_64-linux-android
+      - name: Android SDK packages
+        # yes stops on a closed pipe once sdkmanager is done, which pipefail would count as a failure
+        run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.16248370" "cmdline-tools;22.0" > /dev/null
+      - name: Build, sign and check
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MP4_ANDROID_KEYSTORE_BASE64 }}
+          MP4_ANDROID_KEY_ALIAS: ${{ secrets.MP4_ANDROID_KEY_ALIAS }}
+          MP4_ANDROID_KEY_PASSWORD: ${{ secrets.MP4_ANDROID_KEY_PASSWORD }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export MP4_ANDROID_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$MP4_ANDROID_KEYSTORE"
+          python scripts/ci_android.py package dist
+          rm -f "$MP4_ANDROID_KEYSTORE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    name: Draft the release
+    needs: [windows, linux, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: The AppImage runtime's source
+        run: python scripts/ci_appimage.py source dist
+      - name: SHA-256 and release notes
+        id: draft
+        run: python scripts/ci.py draft dist
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/*.zip
+          subject-path: |
+            dist/mp4splitnjoin.exe
+            dist/*.apk
+            dist/*.AppImage
+            dist/*.zsync
+            dist/appimage-runtime-source.tar.xz
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ steps.package.outputs.tag }}
+          TAG: ${{ steps.draft.outputs.tag }}
         run: |
-          $zip = (Get-ChildItem dist -Filter *.zip).FullName
-          gh release create $env:TAG $zip dist/SHA256SUMS.txt --draft --target $env:GITHUB_SHA --title "MP4 Split N Join $env:TAG" --notes-file dist/RELEASE_NOTES.md
+          gh release create "$TAG" dist/mp4splitnjoin.exe dist/*.apk dist/*.AppImage dist/*.zsync dist/appimage-runtime-source.tar.xz dist/SHA256SUMS.txt --draft --target "$GITHUB_SHA" --title "MP4 Split N Join $TAG" --notes-file dist/RELEASE_NOTES.md

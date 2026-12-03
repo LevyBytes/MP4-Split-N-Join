@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the product's name, the same in every language -->
+    <string name="app_name" translatable="false">MP4 Split N Join</string>
+    <!-- the permission an agent's app asks for: Android asks "Allow <app> to <description>?", so the
+         description finishes that question in each language -->
+    <string name="agents_permission_description">split and join the videos it shares with MP4 Split N Join</string>
+</resources>

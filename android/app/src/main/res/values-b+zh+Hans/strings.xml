@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agents_permission_description">在 MP4 Split N Join 中拆分和合并它共享的视频</string>
+</resources>

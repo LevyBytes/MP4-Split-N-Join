@@ -34,12 +34,11 @@ filmcraft-platform = { git = "https://github.com/storytold/filmcraft", rev = "ba
 # Without egui's bundled fonts (two of them are not under OSI approved licences): the program
 # builds in its own (assets/fonts, look::install) and asks the system for the rest.
 # "links": About's links open in the browser (the webbrowser crate)
-eframe = { version = "0.37", default-features = false, features = ["wgpu", "accesskit", "links"] }
+eframe = { version = "0.37", default-features = false, features = ["wgpu", "links"] }
 egui = "0.37"
 # The system's font for a character no built-in font has, such as a file name in another script:
 # DirectWrite's fallback on Windows, fontconfig's on Linux. From the egui commit below.
 egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-rfd = "0.17"
 cpal = "0.16"
 # JPEG for the pictures agents are sent (render_frame, ui_screenshot)
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
@@ -57,6 +56,28 @@ unic-langid = "0.9"
 # part tag running the other way from the language is isolated; the version and data egui lays
 # text out with
 unicode-bidi = { version = "0.3.18", default-features = false, features = ["hardcoded-data", "std"] }
+
+# Windows and Linux: the system's file and question dialogs, and Check for updates' request
+[target.'cfg(not(target_os = "android"))'.dependencies]
+# the window's controls for screen readers (AccessKit), which agents and tests/ui.rs drive it by too;
+# eframe has it on Android only with GameActivity, not the NativeActivity the app starts from
+eframe = { version = "0.37", default-features = false, features = ["accesskit"] }
+rfd = "0.17"
+# ⋯ ▸ Check for updates asks GitHub for the latest release, over HTTPS (rustls with ring), checking
+# GitHub's certificate as the system does (its own certificate store), as craft-libs' updater does;
+# without ureq's own list of root certificates, which is not under an OSI approved licence
+ureq = { version = "3.5", default-features = false, features = ["rustls-no-provider", "_ring", "platform-verifier"] }
+
+# Android: the window started by Android's NativeActivity (android-activity, through winit), and
+# the app's Java activity, reached over JNI, for the document picker and Check for updates
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "0.37", default-features = false, features = ["android-native-activity"] }
+winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
+jni = "0.21"
+# screen readers (TalkBack): AccessKit's Android adapter on the view NativeActivity draws in
+# (source/android/access.rs); its one Java class is compiled from the crate's own source by
+# scripts/ci_android.py
+accesskit_android = "0.9.1"
 
 [dev-dependencies]
 # Draws the real window with wgpu and no window on screen, and drives it through its accessibility
@@ -84,7 +105,13 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 
-# The same egui / winit commits FilmCraft builds with.
+# The same egui / winit commits FilmCraft builds with, winit from the LevyBytes/winit fork: that
+# commit and one change for Android, hover events left unhandled, so that TalkBack's explore by
+# touch reaches the activity's view, where AccessKit answers it (source/android/access.rs).
+# AccessKit from the LevyBytes/accesskit fork: its 0.9.1 release of accesskit_android and one
+# change, the window not reported focusable on Android, so that TalkBack reads each plain text on
+# its own. The three crates come from that one repository, so egui and the adapter share one
+# accesskit.
 [patch.crates-io]
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
@@ -94,4 +121,7 @@ egui-winit = { git = "https://github.com/storytold/egui.git", rev = "6d518fc7996
 egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 eframe = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
+winit = { git = "https://github.com/LevyBytes/winit.git", rev = "7f75c44b0e887c83a01dfc87ee5a2fc66748f3fd" }
+accesskit = { git = "https://github.com/LevyBytes/accesskit.git", rev = "46e3f9fcda7b17a6ffac9e718624551bb9030ba3" }
+accesskit_consumer = { git = "https://github.com/LevyBytes/accesskit.git", rev = "46e3f9fcda7b17a6ffac9e718624551bb9030ba3" }
+accesskit_android = { git = "https://github.com/LevyBytes/accesskit.git", rev = "46e3f9fcda7b17a6ffac9e718624551bb9030ba3" }

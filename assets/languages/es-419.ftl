@@ -31,13 +31,15 @@ key-wheel = Rueda del mouse
 
 ## La barra de herramientas
 
-toolbar-more = Más: tema, idioma, ajustes, teclas, acerca de
-toolbar-more-tip = Tema, idioma, teclas, acerca de
+toolbar-more = Más: tema, idioma, ajustes, sesiones, actualizaciones, teclas, acerca de
+toolbar-more-tip = Tema, idioma, sesiones, actualizaciones, teclas, acerca de
 toolbar-open = Abrir…
 toolbar-open-name = Abrir una grabación (Ctrl+O)
+    .touch = Abrir una grabación
 toolbar-open-tip = Ctrl+O, o suelta archivos en la ventana
 export-cancel = Cancelar
 export-cancel-name = Cancelar la exportación (Esc)
+    .touch = Cancelar la exportación
 export-parts = { $count ->
     [0] Exportar
     [one] Exportar { $count } parte
@@ -59,6 +61,7 @@ progress-name = { $label }, { $percent } por ciento
 ## Las pestañas
 
 tab-close-name = Cerrar V{ $number } (Ctrl+W)
+    .touch = Cerrar V{ $number }
 tab-close-tip = Cerrar (Ctrl+W)
 tab-error = No se puede mostrar la imagen: { $error }
 tabs-scroll = Desplazar las pestañas
@@ -75,19 +78,26 @@ menu-follow-system = Igual que el sistema
 theme-light = Claro
 theme-dark = Oscuro
 menu-language = Idioma
+menu-language-open = Idioma…
 menu-language-windows = Idioma de Windows
 menu-language-system = Idioma del sistema
 menu-remember = Recordar ajustes
-menu-remember-tip = Guarda el tema, el idioma, las carpetas, las grabaciones recientes y la posición de la ventana en mp4splitnjoin.json junto al programa. Al desactivarlo se borra ese archivo.
+menu-remember-tip = Guarda el tema, el idioma, las carpetas, las grabaciones recientes, la posición de la ventana y la sesión (los videos abiertos con sus puntos de división, y la unión) en mp4splitnjoin.json junto al programa. Al desactivarlo se borra ese archivo.
 menu-remember-failed = No se pueden recordar los ajustes
+menu-export-session = Exportar sesión…
+menu-import-session = Importar sesión…
+menu-updates = Buscar actualizaciones
 menu-keys = Teclas
 menu-about = Acerca de
 
 ## Diálogos
 
 dialog-ok = Aceptar
+dialog-yes = Sí
+dialog-no = No
 keys-title = Teclas
 keys-play = Reproducir o pausar (o haz clic en la imagen)
+    .touch = Reproducir o pausar
 keys-frame = Un fotograma atrás o adelante (un fotograma clave al cortar en fotogramas clave)
 keys-second = Un segundo atrás o adelante
 keys-wheel = Sobre la imagen o los botones de abajo: el cabezal atrás o adelante, un décimo del largo de la franja por cada paso de la rueda
@@ -146,6 +156,37 @@ export-done = { $count ->
 export-cancelled = Exportación cancelada. Se borró el archivo sin terminar.
 export-failed = La exportación falló: { $error }
 
+## Sesiones
+
+session-export-title = Exportar la sesión
+session-import-title = Importar una sesión
+session-filter = Archivos de sesión
+session-file = Sesión de { $name }
+session-replace = Al importar esta sesión se cierran los videos abiertos y se reemplaza la unión. ¿Importarla?
+session-export-failed = No se puede exportar la sesión
+session-import-failed = No se puede importar la sesión
+session-incomplete = Parte de la sesión quedó fuera
+session-not-found = { $name }: no está donde lo indica la sesión ni junto al archivo de sesión.
+session-changed = { $name }: cambió desde que se guardó la sesión, o ya no se abre.
+session-join-left-out = { $count ->
+    [one] { $count } parte de la unión quedó fuera con su video.
+   *[other] { $count } partes de la unión quedaron fuera con sus videos.
+}
+session-not-session = Este archivo no es una sesión de MP4 Split N Join.
+session-newer = Una versión más reciente de MP4 Split N Join guardó esta sesión. Actualiza el programa para abrirla.
+session-unreadable = No se puede leer este archivo de sesión: { $reason }
+
+## Buscar actualizaciones
+
+updates-title = Buscar actualizaciones
+updates-checking = Preguntando a GitHub por la versión más reciente…
+updates-latest = { $version } es la versión más reciente.
+updates-newer = Ya salió la versión { $version }; esta es la { $current }. Descárgala desde su página:
+updates-open = MP4 Split N Join { $version }
+updates-none = GitHub todavía no tiene ninguna versión publicada.
+updates-failed = No se pudo preguntar a GitHub: { $reason }. Todas las versiones están en la página de versiones:
+updates-releases = Versiones
+
 ## Tamaños y antigüedad
 
 size-gb = { $size } GB
@@ -163,7 +204,9 @@ drop-title = Suelta grabaciones aquí
 drop-formats = MP4, MOV o M4V. Las partes se copian, nunca se recodifican.
 drop-open = Abrir una grabación…
 picture-name = Imagen del video. Haz clic para reproducir o pausar.
+    .touch = Imagen del video. Reproducir o pausar.
 picture-join-name = Imagen del video unido. Haz clic para reproducir o pausar.
+    .touch = Imagen del video unido. Reproducir o pausar.
 picture-tag = { $time } en { $name }
 join-add-hint = Agrega partes desde Unir partes, a la derecha
 status-folder = Mostrar en la carpeta
@@ -178,27 +221,42 @@ recent-empty = Aquí aparecen las grabaciones que abras.
 recent-open = Abrir { $name }
 recent-missing = No está donde estaba
 recent-opened = { $length } · { $size } · se abrió { $ago }
+column-width-name = Ancho de la columna derecha
+column-width-value = { $percent } por ciento
 
 ## Reproducir y mover el cabezal
 
 play-pause = Pausar (Espacio)
+    .touch = Pausar
 play-play = Reproducir (Espacio)
+    .touch = Reproducir
 second-back = −1 s
 second-back-name = Un segundo atrás (Mayús+Izquierda)
+    .touch = Un segundo atrás
 second-forward = +1 s
 second-forward-name = Un segundo adelante (Mayús+Derecha)
+    .touch = Un segundo adelante
 step-back = Fotograma anterior (Izquierda)
+    .touch = Fotograma anterior
 step-forward = Fotograma siguiente (Derecha)
+    .touch = Fotograma siguiente
 step-back-keyframe = Fotograma clave anterior (Izquierda)
+    .touch = Fotograma clave anterior
 step-forward-keyframe = Fotograma clave siguiente (Derecha)
+    .touch = Fotograma clave siguiente
 step-back-seams = Fotograma anterior, a través de las uniones (Izquierda)
+    .touch = Fotograma anterior, a través de las uniones
 jump-split-back = Punto de división anterior (Arriba)
+    .touch = Punto de división anterior
 jump-split-back-tip = Punto de división anterior, o el inicio (Arriba)
 jump-split-next = Punto de división siguiente (Abajo)
+    .touch = Punto de división siguiente
 jump-split-next-tip = Punto de división siguiente, o el final (Abajo)
 jump-seam-back = Unión anterior (Arriba)
+    .touch = Unión anterior
 jump-seam-back-tip = Unión anterior, o el inicio (Arriba)
 jump-seam-next = Unión siguiente (Abajo)
+    .touch = Unión siguiente
 jump-seam-next-tip = Unión siguiente, o el final (Abajo)
 time-tip = Escribe un tiempo y presiona Enter
 time-name = Posición
@@ -241,6 +299,7 @@ legend-keyframe = fotograma clave
 legend-split = división
 legend-seam = unión
 detail-name = { $span }: haz clic o arrastra para mover el cabezal; la rueda del mouse muestra más o menos
+    .touch = { $span }
 detail-join = { $span } en el video unido
 mark-split = División { $time }
 mark-seam = Unión { $time }
@@ -252,6 +311,7 @@ cut-exact = Exacto
 cut-keyframe = Clave
 split-here = Dividir aquí
 split-here-name = Dividir aquí (S)
+    .touch = Dividir aquí
 split-here-tip = Dividir en el fotograma mostrado (S)
 split-title = Dividir partes
 split-count = { $points ->
@@ -264,6 +324,7 @@ split-keeping = { $kept ->
    *[other] Se incluyen { $kept } · { $length } · unos { $size }
 }
 split-help = Ve a un fotograma y presiona Dividir aquí (S). Cada división agrega una parte; elige Incluir u Omitir para cada una.
+    .touch = Ve a un fotograma y presiona Dividir aquí. Cada división agrega una parte; elige Incluir u Omitir para cada una.
 split-chooser-name = Dividir partes de V{ $number }; elige otro video
 chooser-none = sin puntos de división
 chooser-parts = { $kept ->
@@ -275,8 +336,10 @@ part-written = Escrita
 part-writing = Escribiendo { $percent } %
 part-waiting = En espera
 part-tag = Parte { $n }
-part-name = Parte { $n }: ir al comienzo de la parte
+part-name = Parte { $n }, { $span }: ir al comienzo de la parte
+time-span = { $from } a { $to }
 part-keep-name = Incluir la parte { $n } (K para la parte donde está el cabezal)
+    .touch = Incluir la parte { $n }
 part-kept-name = Parte { $n }, incluida
 part-skipped-name = Parte { $n }, omitida
 keep = Incluir
@@ -299,6 +362,8 @@ timeline-parts-drag = { $parts } partes · arrastra para mover el cabezal
 timeline-view = { $span }: lo que muestra la franja de abajo
 timeline-frames = { $length } · { $frames } fotogramas
 timeline-here = { $time } · fotograma { $frame }
+timeline-value = { $time }, fotograma { $frame }
+name-value = { $what }: { $value }
 timeline-position = Posición en la grabación
 
 ## El modo Unir
@@ -313,7 +378,9 @@ join-count = { $parts ->
 }
 join-bar-empty = Vacío: ábrelo y agrega partes de videos abiertos
 join-bar-name = Unir partes: abrir el modo Unir (J)
+    .touch = Unir partes: abrir el modo Unir
 split-bar-name = Dividir partes: volver al modo Dividir con V{ $number } (J)
+    .touch = Dividir partes: volver al modo Dividir con V{ $number }
 join-nothing = Todavía no se agregó nada
 join-summary = { $length } · unos { $size }
 join-in-order = En la unión, en orden
@@ -353,7 +420,7 @@ tape-mismatch = { $count ->
    *[other] { $list } no coinciden con las otras partes: quítalas para exportar
 }
 tape-show = Mostrar { $name } en Unir partes
-join-row-name = { $label }: ir a ella en el video unido
+join-row-name = { $label }, { $length }: ir a ella en el video unido
 join-row-facts = { $width } × { $height } · { $rate } fps
 join-row-remove-name = Quitar { $label } de la unión
 join-row-remove-tip = Quitar de la unión (Supr para la parte donde está el cabezal)
@@ -366,12 +433,15 @@ add-name-skipped = Agregar { $label }, { $length }, omitida en Dividir partes
 add-name-used = Agregar { $label }, { $length }, ya está en la unión
 add-skipped-tip = { $label } está omitida en Dividir partes: elige Incluir allí para agregarla
 join-earlier-name = Mover { $label } antes (Alt+Izquierda)
+    .touch = Mover { $label } antes
 join-later-name = Mover { $label } después (Alt+Derecha)
+    .touch = Mover { $label } después
 join-earlier-tip = Un lugar antes (Alt+Izquierda)
 join-later-tip = Un lugar después (Alt+Derecha)
 join-selected = Seleccionada
 join-remove = Quitar
 join-remove-name = Quitar { $label } de la unión (Supr)
+    .touch = Quitar { $label } de la unión
 join-remove-tip = Quitar de la unión la parte donde está el cabezal (Supr)
 join-what-empty = Video unido · todavía no se agregó nada
 join-what = { $count ->
@@ -379,12 +449,17 @@ join-what = { $count ->
    *[other] Video unido · { $count } partes · { $length }
 }
 join-held = Al arrastrar: rueda para desplazar, Esc para devolver la parte
+    .touch = Al arrastrar
 zoom-in-tip = Acercar (rueda del mouse hacia adelante)
+    .touch = Acercar
 zoom-fit = Ajustar
 zoom-fit-tip = Mostrar toda la unión
 zoom-out-tip = Alejar (rueda del mouse hacia ti)
+    .touch = Alejar
 zoom-hint = Rueda: zoom. Arrastra para mover la parte
+    .touch = Arrastra para mover la parte
 join-timeline-name = Línea de tiempo de la unión: haz clic para mover el cabezal, arrastra una parte para moverla
+    .touch = Línea de tiempo de la unión
 join-timeline = Línea de tiempo de la unión
 join-scroll = Desplazar la línea de tiempo de la unión
 join-view = El tramo visible de la línea de tiempo de la unión

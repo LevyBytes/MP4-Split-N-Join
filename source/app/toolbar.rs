@@ -36,7 +36,7 @@ impl App {
                 let kept = self.video().map_or(0, |v| v.rows().iter().filter(|r| r.kept).count());
                 let label = t!("export-parts", count = kept);
                 let ready = self.job.is_none() && kept > 0;
-                let folder = self.output_folder(self.video()).map(|f| f.display().to_string()).unwrap_or_default();
+                let folder = self.output_folder(self.video()).map(|f| crate::files::shown(&f)).unwrap_or_default();
                 let tip = if ready {
                     t!("export-split-tip", folder = folder)
                 } else if self.videos.is_empty() {
@@ -58,7 +58,7 @@ impl App {
                 } else if self.job.is_some() {
                     t!("export-tip-busy")
                 } else {
-                    t!("export-join-tip", file = self.join_file().display().to_string())
+                    t!("export-join-tip", file = crate::files::shown(&self.join_file()))
                 };
                 (t!("export-join"), ready, tip)
             }
@@ -108,6 +108,11 @@ impl App {
             let rb = ui.interact(body.intersect(row), Id::unique(("tab", v.number)), Sense::click());
             let tab_name = format!("V{} {name}", v.number);
             rb.widget_info(|| WidgetInfo::selected(Role::Tab, true, chosen, &tab_name));
+            // a tab is selected, not checked as egui gives it (TalkBack reads "checked")
+            ui.ctx().accesskit_node_builder(rb.id, |n| {
+                n.clear_toggled();
+                n.set_selected(chosen);
+            });
             let rc = ui.interact(close_rect.intersect(row), Id::unique(("tab-close", v.number)), Sense::click());
             let close_name = t!("tab-close-name", number = v.number);
             rc.widget_info(|| WidgetInfo::labeled(Role::Button, true, &close_name));
@@ -204,33 +209,53 @@ impl App {
             ui.ctx().set_theme(choice.preference());
         }
         ui.separator();
-        // the system's language, or a pack by its own name for its language
-        ui.label(RichText::new(t!("menu-language")).font(look::semibold(12.0)).color(p.muted));
-        let mut language = self.settings.language.clone();
-        let system = if cfg!(windows) { t!("menu-language-windows") } else { t!("menu-language-system") };
-        let r = ui.radio_value(&mut language, None, &system);
-        look::element(ui, "language.system", system, &r, true);
-        for (tag, name) in language::available() {
-            let r = ui.radio_value(&mut language, Some(tag.to_owned()), &name);
-            look::element(ui, format!("language.{tag}"), name, &r, true);
-        }
-        if language != self.settings.language {
-            language::choose(language.as_deref());
-            self.settings.language = language;
-            self.title();
+        // the languages in a dialog of their own, so the menu stays short
+        let label = t!("menu-language-open");
+        let languages = ui.button(&label);
+        look::element(ui, "menu.language", label, &languages, true);
+        if languages.clicked() {
+            self.dialog = Dialog::Language;
+            ui.close();
         }
         ui.separator();
-        // off at first: nothing is written beside the program until it is turned on
+        // off at first: nothing is written beside the program until it is turned on; turned on, the
+        // file is written at once, with the session as it is
         let mut remember = self.settings.remember;
         let label = t!("menu-remember");
         let r = ui.checkbox(&mut remember, &label).on_hover_text(t!("menu-remember-tip"));
         look::element(ui, "menu.remember", label, &r, true);
-        if remember != self.settings.remember
-            && let Err(e) = self.settings.set_remember(remember)
-        {
-            self.dialog = Dialog::Message { title: t!("menu-remember-failed"), text: e };
+        if remember != self.settings.remember {
+            self.settings.window = self.place;
+            self.settings.session = self.session();
+            if let Err(e) = self.settings.set_remember(remember) {
+                self.dialog = Dialog::Message { title: t!("menu-remember-failed"), text: e };
+            }
+        }
+        let idle = self.job.is_none();
+        let label = t!("menu-export-session");
+        let can = idle && !self.videos.is_empty();
+        let export = ui.add_enabled(can, egui::Button::new(&label));
+        look::element(ui, "menu.export_session", label, &export, can);
+        if export.clicked() {
+            ui.close();
+            self.export_session_dialog();
+        }
+        let label = t!("menu-import-session");
+        let import = ui.add_enabled(idle, egui::Button::new(&label));
+        look::element(ui, "menu.import_session", label, &import, idle);
+        if import.clicked() {
+            ui.close();
+            self.import_session_dialog();
         }
         ui.separator();
+        // GitHub is asked only now, and only for its latest release
+        let label = t!("menu-updates");
+        let updates = ui.button(&label);
+        look::element(ui, "menu.updates", label, &updates, true);
+        if updates.clicked() {
+            self.dialog = Dialog::Updates(crate::updates::start(ui.ctx()));
+            ui.close();
+        }
         let label = t!("menu-keys");
         let keys = ui.button(&label);
         look::element(ui, "menu.keys", label, &keys, true);

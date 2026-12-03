@@ -1,14 +1,18 @@
-//! The dialogs: Keys, About, the licences built into the program, and messages.
+//! The dialogs: Keys, About, the licences built into the program, Language, Check for updates,
+//! messages, and on Android the questions with Yes and No.
 
 use super::*;
 
 impl App {
     pub(super) fn dialogs(&mut self, ctx: &egui::Context, p: &Palette) {
         let mut close = false;
+        #[cfg(target_os = "android")]
+        let mut answer: Option<bool> = None;
         let frame = Frame::new().fill(p.raised).stroke(Stroke::new(1.0, p.line_strong)).corner_radius(8).inner_margin(Margin::same(20));
         let modal = |id: &str, ctx: &egui::Context, title: &str, body: &mut dyn FnMut(&mut egui::Ui)| -> bool {
             let mut ok = false;
             let r = egui::Modal::new(Id::unique(id)).frame(frame).show(ctx, |ui| {
+                look::dialog(ui, title);
                 ui.set_max_width(520.0);
                 ui.label(RichText::new(title).font(look::semibold(16.0)).color(p.ink));
                 ui.add_space(12.0);
@@ -115,8 +119,10 @@ impl App {
                 let lines = licence_lines();
                 let mut ok = false;
                 let r = egui::Modal::new(Id::unique("licences")).frame(frame).show(ctx, |ui| {
+                    let title = t!("licences-title");
+                    look::dialog(ui, &title);
                     ui.set_width(720.0);
-                    ui.label(RichText::new(t!("licences-title")).font(look::semibold(16.0)).color(p.ink));
+                    ui.label(RichText::new(title).font(look::semibold(16.0)).color(p.ink));
                     ui.add_space(4.0);
                     ui.label(RichText::new(t!("licences-intro")).font(look::regular(12.0)).color(p.muted));
                     ui.add_space(12.0);
@@ -139,15 +145,91 @@ impl App {
                 });
                 close = ok || r.should_close();
             }
+            Dialog::Language => {
+                // the system's language, or a pack by its own name for its language; a choice
+                // takes effect at once, so the dialog shows in it
+                let mut chosen = self.settings.language.clone();
+                close = modal("language", ctx, &t!("menu-language"), &mut |ui| {
+                    let system = if cfg!(windows) { t!("menu-language-windows") } else { t!("menu-language-system") };
+                    let r = ui.radio_value(&mut chosen, None, &system);
+                    look::element(ui, "language.system", system, &r, true);
+                    for (tag, name) in language::available() {
+                        let r = ui.radio_value(&mut chosen, Some(tag.to_owned()), &name);
+                        look::element(ui, format!("language.{tag}"), name, &r, true);
+                    }
+                });
+                if chosen != self.settings.language {
+                    language::choose(chosen.as_deref());
+                    self.settings.language = chosen;
+                    self.title();
+                }
+            }
+            Dialog::Updates(check) => {
+                let answer = check.answer();
+                let current = env!("CARGO_PKG_VERSION");
+                close = modal("updates", ctx, &t!("updates-title"), &mut |ui| match &answer {
+                    None => {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(t!("updates-checking"));
+                        });
+                    }
+                    Some(crate::updates::Answer::Latest) => {
+                        ui.label(t!("updates-latest", version = current));
+                    }
+                    Some(crate::updates::Answer::NoRelease) => {
+                        ui.label(t!("updates-none"));
+                    }
+                    Some(crate::updates::Answer::Newer { version, page }) => {
+                        ui.label(t!("updates-newer", version = version.as_str(), current = current));
+                        about_link(ui, "updates.page", &t!("updates-open", version = version.as_str()), page);
+                    }
+                    Some(crate::updates::Answer::Failed(why)) => {
+                        ui.label(t!("updates-failed", reason = why.as_str()));
+                        about_link(ui, "updates.releases", &t!("updates-releases"), &format!("{REPOSITORY}/releases"));
+                    }
+                });
+            }
             Dialog::Message { title, text } => {
                 let (title, text) = (title.clone(), text.clone());
                 close = modal("message", ctx, &title, &mut |ui| {
                     ui.label(text.as_str());
                 });
             }
+            #[cfg(target_os = "android")]
+            Dialog::Confirm { title, text, .. } => {
+                let (title, text) = (title.clone(), text.clone());
+                let r = egui::Modal::new(Id::unique("confirm")).frame(frame).show(ctx, |ui| {
+                    look::dialog(ui, &title);
+                    ui.set_max_width(520.0);
+                    ui.label(RichText::new(title.as_str()).font(look::semibold(16.0)).color(p.ink));
+                    ui.add_space(12.0);
+                    let most = (ctx.content_rect().height() - 180.0).max(160.0);
+                    egui::ScrollArea::vertical().id_salt("confirm").max_height(most).show(ui, |ui| ui.label(text.as_str()));
+                    ui.add_space(16.0);
+                    right_aligned(ui, |ui| {
+                        if Button::new(Kind::Primary, &t!("dialog-yes")).id("dialog.yes").show(ui).clicked() {
+                            answer = Some(true);
+                        }
+                        if Button::new(Kind::Secondary, &t!("dialog-no")).id("dialog.no").show(ui).clicked() {
+                            answer = Some(false);
+                        }
+                    });
+                });
+                if r.should_close() && answer.is_none() {
+                    answer = Some(false);
+                }
+            }
         }
         if close {
             self.dialog = Dialog::None;
+        }
+        #[cfg(target_os = "android")]
+        if let Some(yes) = answer
+            && let Dialog::Confirm { then, .. } = std::mem::replace(&mut self.dialog, Dialog::None)
+            && yes
+        {
+            self.go_on(then);
         }
     }
 }

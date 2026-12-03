@@ -68,15 +68,23 @@ fn the_window_draws_and_names_its_controls_in_every_language_built_in() {
 
         h.get_by_label(&t!("toolbar-more")).click();
         h.run_steps(3);
-        h.get_by_label(&name);
         picture(&mut h, tag, "more");
+        h.get_by_label(&t!("menu-language-open")).click();
+        h.run_steps(3);
+        h.get_by_label(&name);
+        picture(&mut h, tag, "language");
+        h.get_by_label(&t!("dialog-ok")).click();
+        h.run_steps(2);
+        h.get_by_label(&t!("toolbar-more")).click();
+        h.run_steps(3);
         h.get_by_label(&t!("menu-about")).click();
         h.run_steps(3);
         // the link in the owner's story, whatever the words around it
         h.get_by_label("MP4Tools");
         picture(&mut h, tag, "about");
-        // About's title and OK stay inside the window, however long the language makes it
-        let title = h.get_by_label(&format!("MP4 Split N Join {}", env!("CARGO_PKG_VERSION"))).rect();
+        // About's title and OK stay inside the window, however long the language makes it (the
+        // title's text: the dialog has its name too)
+        let title = h.get_by_role_and_label(egui::accesskit::Role::Label, &format!("MP4 Split N Join {}", env!("CARGO_PKG_VERSION"))).rect();
         let ok = h.get_by_label(&t!("dialog-ok")).rect();
         assert!(title.top() >= 0.0 && ok.bottom() <= 600.0, "{tag}: About's title at {title:?}, OK at {ok:?}");
     }

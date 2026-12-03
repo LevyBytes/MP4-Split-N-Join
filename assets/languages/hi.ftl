@@ -30,13 +30,15 @@ key-wheel = माउस व्हील
 
 ## टूलबार
 
-toolbar-more = और: थीम, भाषा, सेटिंग, कुंजियाँ, परिचय
-toolbar-more-tip = थीम, भाषा, कुंजियाँ, परिचय
+toolbar-more = और: थीम, भाषा, सेटिंग, सत्र, अपडेट, कुंजियाँ, परिचय
+toolbar-more-tip = थीम, भाषा, सत्र, अपडेट, कुंजियाँ, परिचय
 toolbar-open = खोलें…
 toolbar-open-name = रिकॉर्डिंग खोलें (Ctrl+O)
+    .touch = रिकॉर्डिंग खोलें
 toolbar-open-tip = Ctrl+O, या फ़ाइलों को विंडो पर छोड़ें
 export-cancel = रद्द करें
 export-cancel-name = निर्यात रद्द करें (Esc)
+    .touch = निर्यात रद्द करें
 export-parts = { $count ->
     [0] निर्यात करें
    *[other] { $count } भाग निर्यात करें
@@ -57,6 +59,7 @@ progress-name = { $label }, { $percent } प्रतिशत
 ## टैब
 
 tab-close-name = V{ $number } बंद करें (Ctrl+W)
+    .touch = V{ $number } बंद करें
 tab-close-tip = बंद करें (Ctrl+W)
 tab-error = चित्र नहीं दिखाया जा सकता: { $error }
 tabs-scroll = टैब स्क्रॉल करें
@@ -73,19 +76,26 @@ menu-follow-system = सिस्टम जैसा
 theme-light = हल्का
 theme-dark = गहरा
 menu-language = भाषा
+menu-language-open = भाषा…
 menu-language-windows = Windows की प्रदर्शन भाषा
 menu-language-system = सिस्टम की भाषा
 menu-remember = सेटिंग याद रखें
-menu-remember-tip = थीम, भाषा, फ़ोल्डर, हाल की रिकॉर्डिंग और विंडो की जगह को प्रोग्राम के पास mp4splitnjoin.json में रखता है। यह विकल्प बंद करने पर वह फ़ाइल हट जाती है।
+menu-remember-tip = थीम, भाषा, फ़ोल्डर, हाल की रिकॉर्डिंग, विंडो की जगह और सत्र (खुले वीडियो उनके विभाजन बिंदुओं सहित, और जोड़ सूची) को प्रोग्राम के पास mp4splitnjoin.json में रखता है। यह विकल्प बंद करने पर वह फ़ाइल हट जाती है।
 menu-remember-failed = सेटिंग याद नहीं रखी जा सकी
+menu-export-session = सत्र निर्यात करें…
+menu-import-session = सत्र आयात करें…
+menu-updates = अपडेट जाँचें
 menu-keys = कुंजियाँ
 menu-about = परिचय
 
 ## संवाद
 
 dialog-ok = ठीक है
+dialog-yes = हाँ
+dialog-no = नहीं
 keys-title = कुंजियाँ
 keys-play = चलाएँ या रोकें (या चित्र पर क्लिक करें)
+    .touch = चलाएँ या रोकें
 keys-frame = एक फ़्रेम पीछे या आगे (कीफ़्रेम पर काटते समय एक कीफ़्रेम)
 keys-second = एक सेकंड पीछे या आगे
 keys-wheel = चित्र पर या उसके नीचे के बटनों पर: प्लेहेड पीछे या आगे, व्हील के हर कदम पर नीचे की पट्टी की लंबाई का दसवाँ भाग
@@ -144,6 +154,37 @@ export-done = { $count ->
 export-cancelled = निर्यात रद्द हुआ। अधूरी फ़ाइल मिटा दी गई।
 export-failed = निर्यात विफल रहा: { $error }
 
+## सत्र
+
+session-export-title = सत्र निर्यात करें
+session-import-title = सत्र आयात करें
+session-filter = सत्र फ़ाइलें
+session-file = { $name } सत्र
+session-replace = यह सत्र आयात करने पर खुले वीडियो बंद हो जाएँगे और जोड़ सूची बदल जाएगी। इसे आयात करें?
+session-export-failed = सत्र निर्यात नहीं हो सका
+session-import-failed = सत्र आयात नहीं हो सका
+session-incomplete = सत्र का कुछ हिस्सा छोड़ दिया गया
+session-not-found = { $name }: न वहाँ है जहाँ सत्र में लिखा है, न सत्र फ़ाइल के पास।
+session-changed = { $name }: यह फ़ाइल सत्र सहेजे जाने के बाद बदल गई है, या अब नहीं खुलती।
+session-join-left-out = { $count ->
+    [one] जोड़ सूची का { $count } भाग उसके वीडियो के साथ हटा दिया गया।
+   *[other] जोड़ सूची के { $count } भाग उनके वीडियो के साथ हटा दिए गए।
+}
+session-not-session = यह फ़ाइल MP4 Split N Join का सत्र नहीं है।
+session-newer = यह सत्र MP4 Split N Join के नए संस्करण ने सहेजा है। इसे खोलने के लिए प्रोग्राम अपडेट करें।
+session-unreadable = यह सत्र फ़ाइल पढ़ी नहीं जा सकी: { $reason }
+
+## अपडेट जाँचें
+
+updates-title = अपडेट जाँचें
+updates-checking = GitHub से नवीनतम रिलीज़ के बारे में पूछा जा रहा है…
+updates-latest = { $version } नवीनतम संस्करण है।
+updates-newer = संस्करण { $version } आ गया है; यह { $current } है। इसे इसके रिलीज़ पेज से डाउनलोड करें:
+updates-open = MP4 Split N Join { $version }
+updates-none = GitHub पर अभी कोई रिलीज़ नहीं है।
+updates-failed = GitHub से पूछा नहीं जा सका: { $reason }। हर रिलीज़ रिलीज़ पेज पर है:
+updates-releases = रिलीज़
+
 ## आकार और समय
 
 size-gb = { $size } GB
@@ -161,7 +202,9 @@ drop-title = रिकॉर्डिंग यहाँ छोड़ें
 drop-formats = MP4, MOV या M4V। भाग कॉपी होते हैं, कभी दोबारा एन्कोड नहीं होते।
 drop-open = रिकॉर्डिंग खोलें…
 picture-name = वीडियो का चित्र। चलाने या रोकने के लिए क्लिक करें।
+    .touch = वीडियो का चित्र। चलाएँ या रोकें।
 picture-join-name = जुड़े हुए वीडियो का चित्र। चलाने या रोकने के लिए क्लिक करें।
+    .touch = जुड़े हुए वीडियो का चित्र। चलाएँ या रोकें।
 picture-tag = { $name } में { $time }
 join-add-hint = दाईं ओर के “जोड़ने के भाग” से भाग डालें
 status-folder = फ़ोल्डर में दिखाएँ
@@ -176,27 +219,42 @@ recent-empty = आप जो रिकॉर्डिंग खोलेंग�
 recent-open = { $name } खोलें
 recent-missing = जहाँ थी, वहाँ नहीं मिली
 recent-opened = { $length } · { $size } · { $ago } खोली गई
+column-width-name = दाएँ कॉलम की चौड़ाई
+column-width-value = { $percent } प्रतिशत
 
 ## चलाना और प्लेहेड हिलाना
 
 play-pause = रोकें (स्पेस)
+    .touch = रोकें
 play-play = चलाएँ (स्पेस)
+    .touch = चलाएँ
 second-back = −1 से.
 second-back-name = एक सेकंड पीछे (Shift+बायाँ तीर)
+    .touch = एक सेकंड पीछे
 second-forward = +1 से.
 second-forward-name = एक सेकंड आगे (Shift+दायाँ तीर)
+    .touch = एक सेकंड आगे
 step-back = पिछला फ़्रेम (बायाँ तीर)
+    .touch = पिछला फ़्रेम
 step-forward = अगला फ़्रेम (दायाँ तीर)
+    .touch = अगला फ़्रेम
 step-back-keyframe = पिछला कीफ़्रेम (बायाँ तीर)
+    .touch = पिछला कीफ़्रेम
 step-forward-keyframe = अगला कीफ़्रेम (दायाँ तीर)
+    .touch = अगला कीफ़्रेम
 step-back-seams = पिछला फ़्रेम, जोड़ बिंदुओं के पार (बायाँ तीर)
+    .touch = पिछला फ़्रेम, जोड़ बिंदुओं के पार
 jump-split-back = पिछला विभाजन बिंदु (ऊपर तीर)
+    .touch = पिछला विभाजन बिंदु
 jump-split-back-tip = पिछला विभाजन बिंदु, या शुरुआत (ऊपर तीर)
 jump-split-next = अगला विभाजन बिंदु (नीचे तीर)
+    .touch = अगला विभाजन बिंदु
 jump-split-next-tip = अगला विभाजन बिंदु, या अंत (नीचे तीर)
 jump-seam-back = पिछला जोड़ बिंदु (ऊपर तीर)
+    .touch = पिछला जोड़ बिंदु
 jump-seam-back-tip = पिछला जोड़ बिंदु, या शुरुआत (ऊपर तीर)
 jump-seam-next = अगला जोड़ बिंदु (नीचे तीर)
+    .touch = अगला जोड़ बिंदु
 jump-seam-next-tip = अगला जोड़ बिंदु, या अंत (नीचे तीर)
 time-tip = समय लिखें और Enter दबाएँ
 time-name = स्थिति
@@ -239,6 +297,7 @@ legend-keyframe = कीफ़्रेम
 legend-split = विभाजन
 legend-seam = जोड़ बिंदु
 detail-name = { $span }: प्लेहेड खिसकाने के लिए क्लिक करें या खींचें। माउस व्हील से कम या ज़्यादा समय देखें।
+    .touch = { $span }
 detail-join = जुड़े हुए वीडियो में { $span }
 mark-split = विभाजन { $time }
 mark-seam = जोड़ बिंदु { $time }
@@ -250,6 +309,7 @@ cut-exact = सटीक फ़्रेम
 cut-keyframe = कीफ़्रेम
 split-here = यहाँ विभाजित करें
 split-here-name = यहाँ विभाजित करें (S)
+    .touch = यहाँ विभाजित करें
 split-here-tip = दिखाए गए फ़्रेम पर विभाजित करें (S)
 split-title = विभाजित भाग
 split-count = { $points ->
@@ -262,6 +322,7 @@ split-keeping = { $kept ->
    *[other] { $kept } रखे गए · { $length } · लगभग { $size }
 }
 split-help = किसी फ़्रेम पर जाएँ और “यहाँ विभाजित करें” (S) दबाएँ। हर विभाजन से एक भाग जुड़ता है। हर भाग के लिए “रखें” या “छोड़ें” चुनें।
+    .touch = किसी फ़्रेम पर जाएँ और “यहाँ विभाजित करें” दबाएँ। हर विभाजन से एक भाग जुड़ता है। हर भाग के लिए “रखें” या “छोड़ें” चुनें।
 split-chooser-name = V{ $number } के विभाजित भाग; दूसरा वीडियो चुनें
 chooser-none = कोई विभाजन बिंदु नहीं
 chooser-parts = { $kept ->
@@ -273,8 +334,10 @@ part-written = लिखा गया
 part-writing = { $percent } % लिखा जा रहा है
 part-waiting = प्रतीक्षा में
 part-tag = भाग { $n }
-part-name = भाग { $n }: इसकी शुरुआत पर जाएँ
+part-name = भाग { $n }, { $span }: इसकी शुरुआत पर जाएँ
+time-span = { $from } से { $to } तक
 part-keep-name = भाग { $n } रखें (प्लेहेड वाले भाग के लिए K)
+    .touch = भाग { $n } रखें
 part-kept-name = भाग { $n }, रखा गया
 part-skipped-name = भाग { $n }, छोड़ा गया
 keep = रखें
@@ -297,6 +360,8 @@ timeline-parts-drag = { $parts } भाग · प्लेहेड खिसक
 timeline-view = { $span }: नीचे की पट्टी जो दिखाती है
 timeline-frames = { $length } · { $frames } फ़्रेम
 timeline-here = { $time } · फ़्रेम { $frame }
+timeline-value = { $time }, फ़्रेम { $frame }
+name-value = { $what }: { $value }
 timeline-position = रिकॉर्डिंग में स्थिति
 
 ## जोड़ने का मोड
@@ -305,7 +370,9 @@ join-title = जोड़ने के भाग
 join-count = { $videos } वीडियो से { $parts } भाग
 join-bar-empty = खाली: इसे खोलें और खुले वीडियो के भाग डालें
 join-bar-name = जोड़ने के भाग: जोड़ने का मोड खोलें (J)
+    .touch = जोड़ने के भाग: जोड़ने का मोड खोलें
 split-bar-name = विभाजित भाग: V{ $number } के लिए विभाजन मोड में लौटें (J)
+    .touch = विभाजित भाग: V{ $number } के लिए विभाजन मोड में लौटें
 join-nothing = अभी कुछ नहीं डाला गया
 join-summary = { $length } · लगभग { $size }
 join-in-order = जोड़ सूची में, क्रम से
@@ -345,7 +412,7 @@ tape-mismatch = { $count ->
    *[other] { $list } बाकी भागों से मेल नहीं खाते: निर्यात के लिए इन्हें हटाएँ
 }
 tape-show = { $name } को जोड़ने के भाग में दिखाएँ
-join-row-name = { $label }: जुड़े हुए वीडियो में इस पर जाएँ
+join-row-name = { $label }, { $length }: जुड़े हुए वीडियो में इस पर जाएँ
 join-row-facts = { $width } × { $height } · { $rate } fps
 join-row-remove-name = { $label } को जोड़ सूची से हटाएँ
 join-row-remove-tip = जोड़ सूची से हटाएँ (प्लेहेड वाले भाग के लिए Delete)
@@ -358,22 +425,30 @@ add-name-skipped = { $label } डालें, { $length }, विभाजि�
 add-name-used = { $label } डालें, { $length }, पहले से जोड़ सूची में है
 add-skipped-tip = { $label } को “विभाजित भाग” में छोड़ा गया है। इसे जोड़ने के लिए वहाँ “रखें” चुनें।
 join-earlier-name = { $label } को पहले ले जाएँ (Alt+बायाँ तीर)
+    .touch = { $label } को पहले ले जाएँ
 join-later-name = { $label } को बाद में ले जाएँ (Alt+दायाँ तीर)
+    .touch = { $label } को बाद में ले जाएँ
 join-earlier-tip = एक जगह पहले (Alt+बायाँ तीर)
 join-later-tip = एक जगह बाद में (Alt+दायाँ तीर)
 join-selected = चुना गया
 join-remove = हटाएँ
 join-remove-name = { $label } को जोड़ सूची से हटाएँ (Delete)
+    .touch = { $label } को जोड़ सूची से हटाएँ
 join-remove-tip = प्लेहेड वाले भाग को जोड़ सूची से हटाएँ (Delete)
 join-what-empty = जुड़ा हुआ वीडियो · अभी कुछ नहीं डाला गया
 join-what = जुड़ा हुआ वीडियो · { $count } भाग · { $length }
 join-held = खींचते समय: व्हील से टाइमलाइन स्क्रॉल करें। Esc से भाग वापस रखें
+    .touch = खींचते समय
 zoom-in-tip = ज़ूम इन (माउस व्हील आगे की ओर)
+    .touch = ज़ूम इन
 zoom-fit = फ़िट
 zoom-fit-tip = जुड़े वीडियो की पूरी टाइमलाइन दिखाएँ
 zoom-out-tip = ज़ूम आउट (माउस व्हील अपनी ओर)
+    .touch = ज़ूम आउट
 zoom-hint = व्हील से ज़ूम करें। क्रम बदलने के लिए भाग खींचें
+    .touch = क्रम बदलने के लिए भाग खींचें
 join-timeline-name = जुड़े वीडियो की टाइमलाइन: प्लेहेड खिसकाने के लिए क्लिक करें। क्रम बदलने के लिए भाग खींचें।
+    .touch = जुड़े वीडियो की टाइमलाइन
 join-timeline = जुड़े वीडियो की टाइमलाइन
 join-scroll = जुड़े वीडियो की टाइमलाइन स्क्रॉल करें
 join-view = जुड़े वीडियो की टाइमलाइन का दिख रहा हिस्सा

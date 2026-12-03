@@ -58,7 +58,7 @@ impl App {
                     let edit = egui::TextEdit::singleline(&mut self.time_text).font(look::mono(16.0)).desired_width(width - 16.0).min_size(vec2(width, 32.0)).margin(Margin::symmetric(8, 6)).align(Align2::LEFT_CENTER);
                     let r = ui.add(edit).on_hover_text(t!("time-join-tip"));
                     let name = t!("time-join-name");
-                    ui.ctx().accesskit_node_builder(r.id, |n| n.set_label(name.as_str()));
+                    look::time_field(ui, &r, &name);
                     look::element(ui, "time", name, &r, true);
                     if r.lost_focus() {
                         match timefmt::parse(&self.time_text) {
@@ -185,7 +185,11 @@ impl App {
         let bx = |i: usize| view.left() + xs[i] - scroll;
         let hit = |x: f32| (0..n).find(|&i| x >= bx(i) && x < bx(i) + ws[i]);
         let gap_at = |x: f32| (0..n).filter(|&j| bx(j) + ws[j] / 2.0 < x).count();
-        response.widget_info(|| WidgetInfo::labeled(Role::Slider, true, t!("join-timeline-name")));
+        // for screen readers: the time and frame in the joined video, and a frame each way
+        let value = t!("timeline-value", time = fmt(jpos), frame = grouped(self.joined_frame()));
+        let step = at.map_or(0.0, |(i, _)| pieces[i].frame.seconds());
+        let mut asked = look::timeline(ui, &response, &t!("join-timeline-name"), jpos.seconds(), total.seconds(), step, &value);
+        look::heard_when_moved(ui, &response, self.jplaying.is_none());
         look::element(ui, "join.timeline", t!("join-timeline"), &response, true);
         for (i, piece) in pieces.iter().enumerate() {
             look::element_rect(ui, format!("join.block.{}", i + 1), colours::name(piece.video, piece.part), Rect::from_min_size(pos2(bx(i), view.top()), vec2(ws[i], view.height())).intersect(view), self.job.is_none());
@@ -334,7 +338,10 @@ impl App {
         }
         let name = if span >= total { span_name.clone() } else { t!("detail-join", span = span_name.as_str()) };
         let full = t!("detail-name", span = name.as_str());
-        response.widget_info(|| WidgetInfo::labeled(Role::Slider, true, &full));
+        asked += look::timeline(ui, &response, &full, jpos.seconds(), total.seconds(), step, &value);
+        if asked != 0 {
+            self.press(Command::PlayStep { frames: asked, seconds: 0 });
+        }
         look::element(ui, "join.detail", &name, &response, true);
         let turned = wheel_notches(ui, &response);
         for _ in 0..turned.unsigned_abs() {

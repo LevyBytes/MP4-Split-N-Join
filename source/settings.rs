@@ -1,9 +1,12 @@
 //! What the program can remember between runs: only with Remember settings on (in ⋯, off at
-//! first), in `mp4splitnjoin.json` next to it. Nothing goes to the registry or the user profile.
+//! first), in `mp4splitnjoin.json` next to it (next to the AppImage file on Linux), with the
+//! editing session. Nothing goes to the registry or the user profile.
 
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+use crate::session::Session;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WindowPlace {
@@ -88,6 +91,9 @@ pub struct Settings {
     /// Frames a second for [`RateChoice::Custom`].
     #[serde(default = "thirty")]
     pub custom_fps: f64,
+    /// The editing session at the last save; none while no video is open.
+    #[serde(default, deserialize_with = "crate::session::lenient", skip_serializing_if = "Option::is_none")]
+    pub session: Option<Session>,
     /// Tests and screenshots: never write the file.
     #[serde(skip)]
     pub no_save: bool,
@@ -99,14 +105,48 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { last_dir: None, key_frames_only: false, save_dir: None, theme: ThemeChoice::default(), language: None, recent: Vec::new(), window: None, join_rate: RateChoice::default(), custom_fps: thirty(), no_save: false, remember: false }
+        Settings { last_dir: None, key_frames_only: false, save_dir: None, theme: ThemeChoice::default(), language: None, recent: Vec::new(), window: None, join_rate: RateChoice::default(), custom_fps: thirty(), session: None, no_save: false, remember: false }
     }
 }
 
 const RECENT: usize = 8;
 
+/// Where the settings go: beside the program (beside the AppImage file on Linux), or on Android in
+/// the app's own storage.
 fn file() -> Option<PathBuf> {
-    Some(std::env::current_exe().ok()?.parent()?.join("mp4splitnjoin.json"))
+    #[cfg(target_os = "android")]
+    {
+        crate::android::data_dir().map(|dir| dir.join("mp4splitnjoin.json"))
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let exe = std::env::current_exe().ok()?;
+        let folder = appimage_folder(&exe, std::env::var_os("APPIMAGE"), std::env::var_os("APPDIR")).unwrap_or(exe.parent()?.to_path_buf());
+        Some(folder.join("mp4splitnjoin.json"))
+    }
+}
+
+#[cfg_attr(target_os = "android", allow(dead_code))]
+/// The folder of the AppImage file the program `exe` runs from, when it does: an AppImage runs it
+/// from a folder that can't be written to (`mounted`, `APPDIR`), and gives the file's own path
+/// (`image`, `APPIMAGE`).
+fn appimage_folder(exe: &Path, image: Option<std::ffi::OsString>, mounted: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let (image, mounted) = (PathBuf::from(image?), PathBuf::from(mounted?));
+    (image.is_absolute() && mounted.is_absolute() && exe.starts_with(&mounted)).then(|| image.parent().map(Path::to_path_buf)).flatten()
+}
+
+/// Write `bytes` to `path` whole or not at all: into a file beside it, then put in its place, so a
+/// crash or a full disk never leaves half a file.
+pub fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let name = path.file_name().ok_or_else(|| format!("{}: not a file name", path.display()))?;
+    let mut part = name.to_os_string();
+    part.push(".part");
+    let temporary = path.with_file_name(part);
+    let written = std::fs::write(&temporary, bytes).and_then(|()| std::fs::rename(&temporary, path));
+    written.map_err(|e| {
+        let _ = std::fs::remove_file(&temporary);
+        format!("{}: {e}", path.display())
+    })
 }
 
 impl Settings {
@@ -138,7 +178,7 @@ impl Settings {
 
     pub fn save_to(&self, path: &Path) -> Result<(), String> {
         let json = serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(path, json).map_err(|e| format!("{}: {e}", path.display()))
+        write_whole(path, &json)
     }
 
     /// Turn Remember settings on (the file is written now) or off (the file is deleted now).
@@ -188,6 +228,19 @@ mod tests {
         let chosen: Settings = serde_json::from_str(r#"{"theme": "Light"}"#).unwrap();
         assert_eq!(chosen.theme, ThemeChoice::Light);
         assert_eq!((old.join_rate, old.custom_fps), (RateChoice::Highest, 30.0), "a settings file from before frame rates");
+    }
+
+    #[test]
+    fn an_appimage_keeps_its_settings_beside_the_appimage_file() {
+        let root = if cfg!(windows) { "C:\\" } else { "/" };
+        let at = |p: &str| PathBuf::from(root).join(p);
+        let exe = at("tmp/.mount_MP4abc/usr/bin/mp4splitnjoin");
+        let image = Some(at("home/ana/Apps/MP4-Split-N-Join-0.1.0-x86_64.AppImage").into_os_string());
+        let mounted = Some(at("tmp/.mount_MP4abc").into_os_string());
+        assert_eq!(appimage_folder(&exe, image.clone(), mounted.clone()), Some(at("home/ana/Apps")));
+        assert_eq!(appimage_folder(&at("opt/mp4splitnjoin"), image.clone(), mounted.clone()), None, "a program not in that AppImage keeps its own folder");
+        assert_eq!(appimage_folder(&exe, None, mounted), None, "not started as an AppImage");
+        assert_eq!(appimage_folder(&exe, Some("relative.AppImage".into()), Some(at("tmp/.mount_MP4abc").into_os_string())), None);
     }
 
     #[test]

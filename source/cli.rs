@@ -17,8 +17,8 @@ pub const WORDS: &[&str] = &["commands", "describe", "inspect", "exec", "help", 
 const HELP: &str = "MP4 Split N Join
 
   mp4splitnjoin [video.mp4] [--control [--pipe <name>]]
-      The window. With --control it also answers agents through the bridge, on a pipe named for
-      your Windows account and session (--pipe gives a second window its own).
+      The window. With --control it also answers agents through the bridge, on a pipe (Windows)
+      or socket (Linux) named for your account (--pipe gives a second window its own).
   mp4splitnjoin --mcp [--bridge [--pipe <name>]]
       The MCP server on standard input and output, without a window; with --bridge it works the
       window started with --control instead.

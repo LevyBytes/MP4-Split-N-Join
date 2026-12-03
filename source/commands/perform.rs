@@ -7,7 +7,7 @@ impl App {
     pub fn why_not(&self, id: &str) -> Option<String> {
         let busy = self.job.is_some();
         let none = self.videos.is_empty();
-        let edits = matches!(id.split('.').next(), Some("file" | "split" | "join" | "export")) && id != "export.cancel";
+        let edits = matches!(id.split('.').next(), Some("file" | "split" | "join" | "export" | "session")) && id != "export.cancel";
         if busy && edits {
             return Some("an export is running: wait for it, or run export.cancel".into());
         }
@@ -19,7 +19,7 @@ impl App {
             "play.seek" | "play.step" | "play.jump" | "play.toggle" if none => open_first(),
             "play.seek" | "play.step" | "play.jump" | "play.toggle" if self.mode == Mode::Join && self.join.is_empty() => Some("the join is empty: run join.add first, or mode.split".into()),
             "play.toggle" if self.agents.headless => Some("playing needs the window: start it with --control and use the bridge".into()),
-            "export.split" if none => open_first(),
+            "export.split" | "session.export" if none => open_first(),
             "export.join" if self.join.is_empty() => Some("the join is empty: run join.add first".into()),
             "export.join" => self.join_mismatches().iter().position(Option::is_some).map(|i| {
                 let p = self.join.pieces[i];
@@ -287,8 +287,8 @@ impl App {
                     Some(f) => f,
                     None => self.output_folder(self.video()).ok_or("no folder to write to")?,
                 };
-                std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
-                let existing = self.split_files(&folder).into_iter().filter(|p| p.exists()).collect::<Vec<_>>();
+                crate::files::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+                let existing = self.split_files(&folder).into_iter().filter(|p| crate::files::exists(p)).collect::<Vec<_>>();
                 if !existing.is_empty() && !replace {
                     return Err(exists_message(&existing, &folder));
                 }
@@ -300,11 +300,11 @@ impl App {
                     Some(p) => p,
                     None => self.join_file(),
                 };
-                if out.exists() && !replace {
+                if crate::files::exists(&out) && !replace {
                     return Err(exists_message(std::slice::from_ref(&out), out.parent().unwrap_or(Path::new(""))));
                 }
                 if let Some(parent) = out.parent() {
-                    std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+                    crate::files::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
                 }
                 self.start_join(out.clone())?;
                 Ok(json!({"writing": [out]}))
@@ -313,6 +313,18 @@ impl App {
                 self.cancel();
                 Ok(json!({"cancelling": true}))
             }
+            Command::SessionExport { path, replace } => {
+                let s = self.session().ok_or("no video is open: run file.open first")?;
+                if crate::files::exists(&path) && !replace {
+                    return Err(exists_message(std::slice::from_ref(&path), path.parent().unwrap_or(Path::new(""))));
+                }
+                if let Some(parent) = path.parent() {
+                    crate::files::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+                }
+                s.write(&path)?;
+                Ok(json!({"written": path, "videos": s.videos.len(), "join": s.join.len()}))
+            }
+            Command::SessionImport { path } => self.import_session(&path).map(|r| r.json()),
         }
     }
 }

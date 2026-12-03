@@ -8,7 +8,13 @@ This project is inspired by MP4Splitter from [MP4Tools](https://sourceforge.net/
 
 ## Download
 
-Each release is on [GitHub Releases](https://github.com/LevyBytes/MP4-Split-N-Join/releases) as a zip for Windows (64 bit), built by this repository's release workflow from the commit the release's tag marks, with its SHA-256 and a GitHub build attestation (`gh attestation verify <zip> --repo LevyBytes/MP4-Split-N-Join`). Unzip it anywhere and run `mp4splitnjoin.exe`; nothing is installed. It writes nothing beside itself unless you turn on **Remember settings** in **⋯**.
+Download from the [latest release](https://github.com/LevyBytes/MP4-Split-N-Join/releases/latest):
+
+- **Windows** (64 bit): `mp4splitnjoin.exe`. Put it in a folder of its own and run it; nothing is installed, and its licences are built in.
+- **Linux**: `MP4-Split-N-Join-<version>-x86_64.AppImage` for 64 bit PCs, or `-aarch64.AppImage` for ARM. Mark it executable (`chmod +x`, or in its file properties) and run it. It needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or a later release), a desktop with Vulkan or OpenGL drivers, ALSA sound and FUSE; without FUSE, start it with `--appimage-extract-and-run`.
+- **Android** (8.0 or newer, 64 bit ARM or x86-64): `MP4-Split-N-Join-<version>.apk`. Open it on the phone or tablet; the first time, Android asks to allow installing apps from the browser or file manager it was opened in. The app is shown in landscape.
+
+It writes nothing beside itself unless you turn on **Remember settings** in **⋯**. **⋯ ▸ Check for updates** says whether the release page has a newer version. Each release is built by this repository's release workflow from the commit the release's tag marks, with the SHA-256 of each file and a GitHub build attestation (`gh attestation verify <file> --repo LevyBytes/MP4-Split-N-Join`).
 
 ## Use
 
@@ -24,7 +30,9 @@ Each release is on [GitHub Releases](https://github.com/LevyBytes/MP4-Split-N-Jo
 - **Export joined video** writes the parts in the order shown as one file, `<first recording's name>-joined.mp4` in the **Save to** folder (then `-joined-02` and on), nothing re-encoded. The parts must match: the same video codec and settings, size and audio. When one does not, the caution tape under the toolbar names it, Join Parts says what differs, and Export waits until it is removed.
 - Parts recorded at different frame rates (H.264) join too. The caution tape says so and names the rate the joined video uses, chosen above the list in Join Parts: **Lowest**, **Highest** (the default) or **Custom…**, kept for next time. Every frame of every part is kept; a part recorded at another rate plays faster or slower (a 30 fps part at 60 plays at 2× speed) and without its sound, since sound cannot change speed without re-encoding. Silence fills its time, so the sound after it stays in step. The tape's × hides it until what it says changes.
 - Times show `M:SS.mmm` for recordings under an hour and `H:MM:SS.mmm` from an hour up. Typed times can be `S`, `M:SS` or `H:MM:SS`, with or without milliseconds.
-- **⋯** has the theme (Dark unless you choose Light or Follow Windows), the language, **Remember settings**, the list of keys and About.
+- **⋯ ▸ Export session…** saves the open recordings, with their split points, Keep and Skip choices and playheads, the tab shown, the mode and the join, to a `.json` file; **Import session…** opens one in place of what is open, asking first. A recording no longer where the session file says is looked for by name in the session file's folder, so a folder of recordings and its session file can move together; one not found, or changed since, is left out, with its parts of the join, and a message names it.
+- **⋯** has the theme (Dark unless you choose Light or Follow Windows), **Language…**, **Remember settings**, the session files, **Check for updates**, the list of keys and About.
+- **On Android**, **Open…** shows Android's file picker, where several videos can be picked at once, and a files app's **Open with** sends a video to the app. A long press does what a right-click does. Android lets the app write only in a folder you pick, so **Export** asks for one when **Save to** has none yet. Session files are opened and saved through the same picker.
 
 | Key | Does |
 | --- | --- |
@@ -49,7 +57,8 @@ Each release is on [GitHub Releases](https://github.com/LevyBytes/MP4-Split-N-Jo
 An AI agent (Claude Code, Codex or any other MCP client) can use MP4 Split N Join as you do: the same commands its buttons and keys run, exact to the frame and never re-encoded.
 
 - **Without a window:** the agent starts `mp4splitnjoin.exe --mcp` itself and speaks MCP over its standard input and output. Nothing listens and nothing is installed; the program ends when the agent closes it.
-- **In your window, while you watch:** start the window with `mp4splitnjoin.exe --control`, and give the agent `mp4splitnjoin.exe --mcp --bridge`. The window then also answers that agent, over a named pipe that only your Windows account can open, and you see it open recordings, set split points, add parts and export. The pipe's name is fixed for your Windows account and session, so the agent finds the window without any file; one window at a time listens (`--pipe <name>`, given to both, lets another have its own). A window started without `--control` never listens.
+- **In your window, while you watch:** start the window with `mp4splitnjoin.exe --control`, and give the agent `mp4splitnjoin.exe --mcp --bridge`. The window then also answers that agent, and you see it open recordings, set split points, add parts and export. On Windows it listens on a named pipe that only your Windows account can open, named for your account and session. On Linux it listens on a socket in your session's private folder (`$XDG_RUNTIME_DIR`), named for your account, that only your account can open; each connecting program's account is checked too, and with no private folder `--control` refuses to listen. Either way the agent finds the window without any file; one window at a time listens (`--pipe <name>`, given to both, lets another have its own). A window started without `--control` never listens.
+- **On Android:** an agent's app on the phone or tablet binds to the app's agent service once you allow it. Android asks whether that app may split and join the videos it shares with MP4 Split N Join (the permission `levybytes.mp4snj.permission.SPLIT_AND_JOIN`), and Settings ▸ Apps takes it back. The service is `levybytes.mp4snj/.AgentService`, bound with the action `levybytes.mp4snj.MCP_BIND`, and speaks MCP `2026-07-28` over Android's Messenger: each message is one JSON-RPC message as UTF-8 bytes in the bundle's `rpc`, with `bindingVersion` 1, at most 128 KiB in and 256 KiB out, answered on the message's `replyTo` Messenger. There is no `initialize`; each request carries its protocol version and capabilities in `_meta`. It runs only while an agent's app is bound, with an app of its own without a window, as `--mcp` does, and opens no port. The agent works with the videos, session files and folders its app shares as `content://` links (`Context.grantUriPermission`); exports go there, or to the Save to folder you chose in the app.
 
 To add it, with the full path of your copy:
 
@@ -59,7 +68,7 @@ codex mcp add mp4splitnjoin -- "<folder>\mp4splitnjoin.exe" --mcp
 claude mcp add mp4splitnjoin-window -- "<folder>\mp4splitnjoin.exe" --mcp --bridge
 ```
 
-The tools: `command_list`, `command_run` and `command_batch` (the commands, by id: `file.open`, `split.here`, `split.skip`, `join.add`, `join.move`, `join.rate`, `export.split`, `export.join` and the others), `doc_inspect` (everything open), `video_inspect`, `frames_list` and `render_frame` (a frame as a picture); through the bridge also `ui_inspect`, `ui_elements` (the window's controls by stable id, such as `split.here`, `tabs.V2`, `join.add.V1-P2`, `join.rate.highest`, `tape.hide`), `ui_click`, `ui_drag`, `ui_key`, `ui_type` and `ui_screenshot`. Times are seconds, `1:11.767` or `frame 4307`. Exports report their progress, stop when the agent cancels them (the unfinished file is deleted), and replace a file only when given `replace: true`. Both eras of MCP work: `2026-07-28`, and the `initialize` revisions `2025-11-25`, `2025-06-18` and `2025-03-26`.
+The tools: `command_list`, `command_run` and `command_batch` (the commands, by id: `file.open`, `split.here`, `split.skip`, `join.add`, `join.move`, `join.rate`, `export.split`, `export.join`, `session.export`, `session.import` and the others), `doc_inspect` (everything open), `video_inspect`, `frames_list` and `render_frame` (a frame as a picture); through the bridge also `ui_inspect`, `ui_elements` (the window's controls by stable id, such as `split.here`, `tabs.V2`, `join.add.V1-P2`, `join.rate.highest`, `tape.hide`), `ui_click`, `ui_drag`, `ui_key`, `ui_type` and `ui_screenshot`. Times are seconds, `1:11.767` or `frame 4307`. Exports report their progress, stop when the agent cancels them (the unfinished file is deleted), and replace a file only when given `replace: true`. Both eras of MCP work: `2026-07-28`, and the `initialize` revisions `2025-11-25`, `2025-06-18` and `2025-03-26` (on Android, `2026-07-28`). On Android the window's tools (`ui_*`) are not offered.
 
 The same commands from a terminal or a script print JSON; the exit status is 1 when a command fails and 2 for words it does not know:
 
@@ -79,8 +88,9 @@ The program is a window program, so in PowerShell pipe what it prints (`| Out-St
 - **Audio tracks:** all of them are written.
 - **Seeking** lands on the exact frame at any keyframe interval.
 - **Frame steps** follow the file's real frame times.
-- **Preview:** hardware decoding (Media Foundation), scaled on the GPU, with sound.
+- **Preview:** hardware decoding (Media Foundation on Windows; VA-API, or NVIDIA's NVDEC, on Linux), software decoding where there is none, scaled on the GPU, with sound. About names the decoding in use.
 - **Output:** the index (`moov`) is in front ("fast start"), so a file plays while it downloads.
+- **Updates:** **⋯ ▸ Check for updates** asks GitHub for this repository's latest release when you click it, and links that release's page; the program downloads nothing itself. Nothing else in the program uses the network.
 
 **Cut at: Exact frame** is the default. **Keyframe** keeps split points on keyframes; use it when a part goes somewhere that ignores MP4 edit lists. With Exact frame, such a player shows the few frames back to the previous keyframe at the start of a part. ffmpeg, browsers, VLC and most editors honour edit lists. A joined file has one edit list entry per part, so a player that honours only the first shows those frames at each later seam. MP4 Split N Join honours every entry: a joined file opened in it plays each part from its exact frame, and splitting it again keeps exactly the frames shown.
 
@@ -90,7 +100,7 @@ The layout, colours, type sizes and target sizes follow measured design mockups:
 
 ## Languages
 
-The window's words come from language packs built into the program: `assets\languages\<tag>.ftl`, one [Fluent](https://projectfluent.org/) file per language, named by its language tag (`de.ftl`, `pt-BR.ftl`). English (`en.ftl`) has every message. A pack that leaves a message out, or has a mistake in one, shows that message in English and the rest in its language. The window follows Windows' display language when a pack has it; **⋯ ▸ Language** chooses another. Adding a language is adding its file: `build.rs` builds every pack in, so the program still needs nothing beside it. The packs are English (`en`), Spanish for Latin America (`es-419`), Simplified Chinese (`zh-Hans`), Hindi (`hi`) and Arabic (`ar`). Arabic text reads right to left, and About's lines start at the right; the rest of the window keeps its left to right arrangement.
+The window's words come from language packs built into the program: `assets\languages\<tag>.ftl`, one [Fluent](https://projectfluent.org/) file per language, named by its language tag (`de.ftl`, `pt-BR.ftl`). English (`en.ftl`) has every message. A pack that leaves a message out, or has a mistake in one, shows that message in English and the rest in its language. The window follows the system's language (on Windows, its display language) when a pack has it; **⋯ ▸ Language…** chooses another. Adding a language is adding its file: `build.rs` builds every pack in, so the program still needs nothing beside it. The packs are English (`en`), Spanish for Latin America (`es-419`), Simplified Chinese (`zh-Hans`), Hindi (`hi`) and Arabic (`ar`). Arabic text reads right to left, and About's lines start at the right; the rest of the window keeps its left to right arrangement.
 
 Agents working without the window, and the terminal, get English; through the bridge, agents see the window's own words.
 
@@ -99,13 +109,13 @@ Agents working without the window, and the terminal, get English; through the br
 - MP4 / MOV / M4V files with a video track.
 - Plays the first audio track. Every audio track is written.
 - A track that changes format in the middle of a part (a new sample description) is refused.
-- Split points and the join are not saved when the program closes.
+- On Android, TalkBack moves through the window item by item with swipes, reads the item under a finger and activates an item with a double tap, but draws no focus outline over it; there are no terminal commands, and agents work without the window, not in it as `--bridge` does.
 
 ## Build
 
 The media crates come from [FilmCraft](https://github.com/storytold/filmcraft), pinned to one commit in `Cargo.toml`; cargo fetches it. `build.rs` builds in every language pack in `assets\languages` and cuts Noto Sans SC (17.8 MB) to the characters the packs use, at three weights, and on Windows with the MSVC toolchain it puts `assets\icon.png` into the program as its icon, and its version information (product name and version, from `Cargo.toml` and `NOTICE`).
 
-Cargo's output, its cache included, goes to `build\` (set in `.cargo\config.toml`; git ignored).
+Cargo's output, its cache included, goes to `build\` (set in `.cargo\config.toml`; git ignored). On Linux the build also needs a C compiler, `pkg-config` and ALSA's headers (`build-essential pkg-config libasound2-dev` on Debian and Ubuntu), and the window tests a Vulkan driver (`mesa-vulkan-drivers` has one that draws in software).
 
 ```powershell
 cargo build --release          # build\release\mp4splitnjoin.exe
@@ -115,7 +125,9 @@ cargo fmt                      # the layout in rustfmt.toml: lines up to 512 cha
 
 Without ffmpeg the tests that need it say so and pass, except on CI (`CI` set), where they fail.
 
-The workflows in `.github\workflows` run on GitHub: **Checks** on every push to main and every pull request (formatting, clippy, every test, the workflow and file size checks), and **Release** when run by hand on main (the checks, then the release build, its checks, the zip with its SHA-256 and attestation, attached to a draft release whose tag, such as `v0.1.0`, is made when the draft is published). Both run `scripts\ci.py`, which runs the same steps on any Windows machine.
+The Android app is the same program, built as a library that Android's NativeActivity starts, with the app around it in `android\app\src\main`: its manifest, resources and three Java classes (`MainActivity`, which starts the program, opens Android's document picker and gives screen readers the window's view; `Docs`, for the documents Android gives and Check for updates; `AgentService`, for agents), and AccessKit's one class for screen readers, compiled from the source of its `accesskit_android` crate. `scripts\ci_android.py` builds it with the Android SDK's own tools, no Gradle: the SDK in `ANDROID_HOME` (NDK 30.0.16248370, `platforms;android-37.0`, `build-tools;37.0.0` and `cmdline-tools;22.0`, for Android Lint and D8), Java 17 or newer with its jmods in `JAVA_HOME`, and Rust's `aarch64-linux-android` and `x86_64-linux-android` targets. `python scripts\ci_android.py package <folder> --debug-key` makes an APK signed with the SDK's debug key, to install on your own phone or tablet, and the Google Play bundle in `build\android\bundle`, checked by Google's bundletool (the jar `MP4_BUNDLETOOL` names, or its pinned release, downloaded).
+
+The workflows in `.github\workflows` run on GitHub: **Checks** on every push to main and every pull request, on Windows and on Linux (Ubuntu 22.04, 64 bit PCs and ARM): formatting, clippy, every test, the workflow and file size checks; and for Android, clippy and Android Lint. **Release** runs when run by hand on main: the checks, then the Windows program, the two AppImages and the Android app, each built and checked on its own system, then a draft release with all of them, the AppImage runtime's source, their SHA-256 and attestations, whose tag, such as `v0.1.0`, is made when the draft is published. They run `scripts\ci.py`, `scripts\ci_appimage.py` for the AppImages and `scripts\ci_android.py` for the Android app, which run the same steps on any machine. On a machine of your own, `ci_android.py` also checks Google's lists for newer stable versions of the SDK packages and bundletool it pins, so they are updated before a push; GitHub's runs leave that check out, so a release elsewhere never fails a run.
 
 The window tests (`tests\ui.rs`, with Join mode's in `tests\join_window`) draw the real window off screen and drive it through its accessibility names. They never press play, so nothing is heard. The agent tests start the program as agents do: `tests\agents` (run with `tests\join.rs`) with `--mcp` and the terminal's words, comparing what an agent exports with what the window writes, and `tests\bridge` (with `tests\ui.rs`) with `--mcp --bridge` against the window drawn off screen.
 
@@ -123,14 +135,14 @@ Scripts (Python 3.11 or later, standard library only):
 
 ```powershell
 python scripts\custom_lint_workflows.py    # check the workflows: pinned actions, permissions, timeouts
-python scripts\custom_lint_limits.py       # check that no code file or language pack passes 512 lines, and no line 512 characters (About's story excepted)
+python scripts\custom_lint_limits.py       # check that no code file passes 512 lines, and no line 512 characters (the language packs are not held to it)
 python scripts\ci.py check                 # what the Checks workflow runs
 ```
 
-**Remember settings** in **⋯** is off at first, and then nothing is written beside the program. Turned on, the settings (last folder, save folder, cut choice, theme, language, recent recordings, window place, the frame rate for joins) are kept in `mp4splitnjoin.json` next to the program; turning it off deletes that file.
+**Remember settings** in **⋯** is off at first, and then nothing is written beside the program. Turned on, the settings (last folder, save folder, cut choice, theme, language, recent recordings, window place, the frame rate for joins) and the session (the open recordings with their split points and playheads, and the join) are kept in `mp4splitnjoin.json` next to the program, next to the AppImage file on Linux and in the app's own storage on Android; the session is saved a moment after each change and when the program closes, and opens again at the next start. Turning it off deletes that file.
 
 ## Licence
 
 GNU Affero General Public License, version 3 only (`LICENSE`); the copyright line is in `NOTICE`. You may share and change the program under its terms, which also apply to whoever shares a changed version, and it comes with no warranty.
 
-The program is built from Rust packages under their own licences, each approved by the Open Source Initiative: all permissive, apart from symphonia, which is under the file level MPL 2.0 (source at the crates.io addresses listed). `THIRD_PARTY_NOTICES.txt` lists them with every licence and notice text they require, and the program carries the same text in **⋯ ▸ About ▸ Licences and notices**, so a copy of the .exe needs nothing beside it. The fonts inside the program are Atkinson Hyperlegible Next, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans SC and Cascadia Mono, each under the SIL Open Font License (`assets\fonts\<font>\OFL.txt`). For characters none of them has, the program uses fonts the system already has: Segoe UI and Segoe UI Symbol on Windows, then whatever font the system itself would choose.
+The program is built from Rust packages under their own licences, each approved by the Open Source Initiative: all permissive, apart from symphonia, which is under the file level MPL 2.0 (source at the crates.io addresses listed). `THIRD_PARTY_NOTICES.txt` lists them with every licence and notice text they require, and the program carries the same text in **⋯ ▸ About ▸ Licences and notices**, so a copy of it needs nothing beside it. Each AppImage file begins with the AppImage runtime, a program of its own that mounts the file and starts MP4 Split N Join (MIT, with libfuse linked in under the LGPL 2.1); its notices close `THIRD_PARTY_NOTICES.txt`, and its source, with libfuse's, is attached to each release as `appimage-runtime-source.tar.xz`. The fonts inside the program are Atkinson Hyperlegible Next, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans SC and Cascadia Mono, each under the SIL Open Font License (`assets\fonts\<font>\OFL.txt`). For characters none of them has, the program uses fonts the system already has: Segoe UI and Segoe UI Symbol on Windows, then whatever font the system itself would choose (fontconfig's choice on Linux).

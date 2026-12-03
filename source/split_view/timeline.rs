@@ -91,14 +91,12 @@ impl App {
         }
         painter.galley(here_rect.min, here, p.ink);
         let at = |px: f32| Tick::from_seconds_f64(f64::from(((px - r.left()) / r.width()).clamp(0.0, 1.0)) * duration.seconds());
-        let pos_seconds = pos.seconds();
-        let pos_text = fmt(pos);
+        // for screen readers: the time and frame, and a frame each way
+        let value = t!("timeline-value", time = fmt(pos), frame = grouped(frame));
+        let (seconds, length, step) = (pos.seconds(), tl.duration.seconds(), tl.frame_length().seconds());
         let position = t!("timeline-position");
-        response.widget_info(|| {
-            let mut info = WidgetInfo::slider(true, pos_seconds, &position);
-            info.current_text_value = Some(pos_text.clone());
-            info
-        });
+        let mut asked = look::timeline(ui, &response, &position, seconds, length, step, &value);
+        look::heard_when_moved(ui, &response, self.playing.is_none());
         look::element(ui, "timeline.overview", position, &response, true);
         let mut turned = wheel_notches(ui, &response);
         if (response.dragged() || response.clicked())
@@ -150,7 +148,10 @@ impl App {
         painter.line_segment([pos2(hx, r.top()), pos2(hx, r.bottom())], Stroke::new(4.0, p.raised));
         painter.line_segment([pos2(hx, r.top()), pos2(hx, r.bottom())], Stroke::new(2.0, p.ink));
         let name = t!("detail-name", span = span_name.as_str());
-        response.widget_info(|| WidgetInfo::labeled(Role::Slider, true, &name));
+        asked += look::timeline(ui, &response, &name, seconds, length, step, &value);
+        if asked != 0 {
+            self.press(Command::PlayStep { frames: asked, seconds: 0 });
+        }
         look::element(ui, "timeline.detail", &span_name, &response, true);
         turned += wheel_notches(ui, &response);
         if response.drag_started() {

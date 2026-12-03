@@ -39,13 +39,15 @@ key-wheel = Mouse wheel
 
 ## The toolbar
 
-toolbar-more = More: theme, language, settings, keys, about
-toolbar-more-tip = Theme, language, keys, about
+toolbar-more = More: theme, language, settings, sessions, updates, keys, about
+toolbar-more-tip = Theme, language, sessions, updates, keys, about
 toolbar-open = Open…
 toolbar-open-name = Open a recording (Ctrl+O)
+    .touch = Open a recording
 toolbar-open-tip = Ctrl+O, or drop files on the window
 export-cancel = Cancel
 export-cancel-name = Cancel the export (Esc)
+    .touch = Cancel the export
 export-parts = { $count ->
     [0] Export
     [one] Export { $count } part
@@ -67,6 +69,7 @@ progress-name = { $label }, { $percent } percent
 ## The tabs
 
 tab-close-name = Close V{ $number } (Ctrl+W)
+    .touch = Close V{ $number }
 tab-close-tip = Close (Ctrl+W)
 tab-error = Can't show the picture: { $error }
 tabs-scroll = Scroll the tabs
@@ -85,19 +88,26 @@ menu-follow-system = Follow the system
 theme-light = Light
 theme-dark = Dark
 menu-language = Language
+menu-language-open = Language…
 menu-language-windows = Windows display language
 menu-language-system = The system's language
 menu-remember = Remember settings
-menu-remember-tip = Keeps the theme, language, folders, recent recordings and window place in mp4splitnjoin.json next to the program. Turning it off deletes that file.
+menu-remember-tip = Keeps the theme, language, folders, recent recordings, window place and the session (the open videos with their split points, and the join) in mp4splitnjoin.json next to the program. Turning it off deletes that file.
 menu-remember-failed = Can't remember settings
+menu-export-session = Export session…
+menu-import-session = Import session…
+menu-updates = Check for updates
 menu-keys = Keys
 menu-about = About
 
 ## Dialogs
 
 dialog-ok = OK
+dialog-yes = Yes
+dialog-no = No
 keys-title = Keys
 keys-play = Play or pause (or click the picture)
+    .touch = Play or pause
 keys-frame = One frame back or forward (one keyframe when cutting at keyframes)
 keys-second = One second back or forward
 keys-wheel = Over the picture or the buttons under it: the playhead back or forward, a tenth of the strip's length per notch
@@ -156,6 +166,38 @@ export-done = { $count ->
 export-cancelled = Export cancelled. The unfinished file was deleted.
 export-failed = Export failed: { $error }
 
+## Sessions
+
+session-export-title = Export the session
+session-import-title = Import a session
+session-filter = Session files
+# the name Export session… offers, before .json: the first video's name
+session-file = { $name } session
+session-replace = Importing this session closes the open videos and replaces the join. Import it?
+session-export-failed = Can't export the session
+session-import-failed = Can't import the session
+session-incomplete = Some of the session was left out
+session-not-found = { $name }: not where the session has it, nor beside the session file.
+session-changed = { $name }: changed since the session was saved, or no longer opens.
+session-join-left-out = { $count ->
+    [one] { $count } part of the join was left out with its video.
+   *[other] { $count } parts of the join were left out with their videos.
+}
+session-not-session = This file is not an MP4 Split N Join session.
+session-newer = A newer version of MP4 Split N Join saved this session. Update the program to open it.
+session-unreadable = This session file can't be read: { $reason }
+
+## Check for updates
+
+updates-title = Check for updates
+updates-checking = Asking GitHub for the latest release…
+updates-latest = { $version } is the latest version.
+updates-newer = Version { $version } is out; this is { $current }. Download it from its release page:
+updates-open = MP4 Split N Join { $version }
+updates-none = GitHub has no release yet.
+updates-failed = Couldn't ask GitHub: { $reason }. Every release is on the releases page:
+updates-releases = Releases
+
 ## Sizes and ages
 
 size-gb = { $size } GB
@@ -173,7 +215,9 @@ drop-title = Drop recordings here
 drop-formats = MP4, MOV or M4V. Parts are copied, never re-encoded.
 drop-open = Open a recording…
 picture-name = Video picture. Click to play or pause.
+    .touch = Video picture. Play or pause.
 picture-join-name = Joined video picture. Click to play or pause.
+    .touch = Joined video picture. Play or pause.
 picture-tag = { $time } in { $name }
 join-add-hint = Add parts from Join Parts on the right
 status-folder = Show in folder
@@ -188,27 +232,42 @@ recent-empty = Recordings you open appear here.
 recent-open = Open { $name }
 recent-missing = Not found where it was
 recent-opened = { $length } · { $size } · opened { $ago }
+column-width-name = Right column width
+column-width-value = { $percent } percent
 
 ## Playing and moving the playhead
 
 play-pause = Pause (Space)
+    .touch = Pause
 play-play = Play (Space)
+    .touch = Play
 second-back = −1 s
 second-back-name = Back one second (Shift+Left)
+    .touch = Back one second
 second-forward = +1 s
 second-forward-name = Forward one second (Shift+Right)
+    .touch = Forward one second
 step-back = Previous frame (Left)
+    .touch = Previous frame
 step-forward = Next frame (Right)
+    .touch = Next frame
 step-back-keyframe = Previous keyframe (Left)
+    .touch = Previous keyframe
 step-forward-keyframe = Next keyframe (Right)
+    .touch = Next keyframe
 step-back-seams = Previous frame, across seams (Left)
+    .touch = Previous frame, across seams
 jump-split-back = Previous split point (Up)
+    .touch = Previous split point
 jump-split-back-tip = Previous split point, or the start (Up)
 jump-split-next = Next split point (Down)
+    .touch = Next split point
 jump-split-next-tip = Next split point, or the end (Down)
 jump-seam-back = Previous seam (Up)
+    .touch = Previous seam
 jump-seam-back-tip = Previous seam, or the start (Up)
 jump-seam-next = Next seam (Down)
+    .touch = Next seam
 jump-seam-next-tip = Next seam, or the end (Down)
 time-tip = Type a time and press Enter
 time-name = Position
@@ -251,6 +310,7 @@ legend-keyframe = keyframe
 legend-split = split
 legend-seam = seam
 detail-name = { $span }: click or drag to move the playhead; the mouse wheel shows more or less
+    .touch = { $span }
 detail-join = { $span } in the joined video
 mark-split = Split { $time }
 mark-seam = Seam { $time }
@@ -262,6 +322,7 @@ cut-exact = Exact frame
 cut-keyframe = Keyframe
 split-here = Split here
 split-here-name = Split here (S)
+    .touch = Split here
 split-here-tip = Split at the frame shown (S)
 split-title = Split Parts
 split-count = { $points ->
@@ -271,6 +332,7 @@ split-count = { $points ->
 split-none = No split points yet
 split-keeping = Keeping { $kept } · { $length } · about { $size }
 split-help = Go to a frame and press Split here (S). Each split adds a part; choose Keep or Skip for each.
+    .touch = Go to a frame and press Split here. Each split adds a part; choose Keep or Skip for each.
 split-chooser-name = Split Parts of V{ $number }; choose another video
 chooser-none = no split points
 chooser-parts = { $parts } parts, keeping { $kept }
@@ -279,8 +341,10 @@ part-written = Written
 part-writing = Writing { $percent } %
 part-waiting = Waiting
 part-tag = Part { $n }
-part-name = Part { $n }: go to its start
+part-name = Part { $n }, { $span }: go to its start
+time-span = { $from } to { $to }
 part-keep-name = Keep part { $n } (K for the part at the playhead)
+    .touch = Keep part { $n }
 part-kept-name = Part { $n }, kept
 part-skipped-name = Part { $n }, skipped
 keep = Keep
@@ -303,6 +367,8 @@ timeline-parts-drag = { $parts } parts · drag to move the playhead
 timeline-view = { $span }: what the strip below shows
 timeline-frames = { $length } · { $frames } frames
 timeline-here = { $time } · frame { $frame }
+timeline-value = { $time }, frame { $frame }
+name-value = { $what }: { $value }
 timeline-position = Position in the recording
 
 ## Join mode
@@ -317,7 +383,9 @@ join-count = { $parts ->
 }
 join-bar-empty = Nothing yet: open it to add parts of any open video
 join-bar-name = Join Parts: open Join mode (J)
+    .touch = Join Parts: open Join mode
 split-bar-name = Split Parts: back to splitting V{ $number } (J)
+    .touch = Split Parts: back to splitting V{ $number }
 join-nothing = Nothing added yet
 join-summary = { $length } · about { $size }
 join-in-order = In the join, in order
@@ -357,7 +425,7 @@ tape-mismatch = { $count ->
    *[other] { $list } do not match the other parts: remove them to export
 }
 tape-show = Show { $name } in Join Parts
-join-row-name = { $label }: go to it in the joined video
+join-row-name = { $label }, { $length }: go to it in the joined video
 join-row-facts = { $width } × { $height } · { $rate } fps
 join-row-remove-name = Remove { $label } from the join
 join-row-remove-tip = Remove from the join (Delete for the part at the playhead)
@@ -371,12 +439,15 @@ add-name-skipped = Add { $label }, { $length }, skipped in Split Parts
 add-name-used = Add { $label }, { $length }, already in the join
 add-skipped-tip = { $label } is skipped in Split Parts: choose Keep there to add it
 join-earlier-name = Move { $label } earlier (Alt+Left)
+    .touch = Move { $label } earlier
 join-later-name = Move { $label } later (Alt+Right)
+    .touch = Move { $label } later
 join-earlier-tip = One place earlier (Alt+Left)
 join-later-tip = One place later (Alt+Right)
 join-selected = Selected
 join-remove = Remove
 join-remove-name = Remove { $label } from the join (Delete)
+    .touch = Remove { $label } from the join
 join-remove-tip = Take the part at the playhead out of the join (Delete)
 join-what-empty = Joined video · nothing added yet
 join-what = { $count ->
@@ -384,12 +455,17 @@ join-what = { $count ->
    *[other] Joined video · { $count } parts · { $length }
 }
 join-held = held: mouse wheel scrolls the timeline, Esc puts it back
+    .touch = held
 zoom-in-tip = Zoom in (mouse wheel away from you)
+    .touch = Zoom in
 zoom-fit = Fit
 zoom-fit-tip = Fit the whole join
 zoom-out-tip = Zoom out (mouse wheel toward you)
+    .touch = Zoom out
 zoom-hint = Mouse wheel zooms; drag a part to move it
+    .touch = Drag a part to move it
 join-timeline-name = Join timeline: click to move the playhead, drag a part to move it
+    .touch = Join timeline
 join-timeline = Join timeline
 join-scroll = Scroll the join timeline
 join-view = The stretch of the join timeline in view

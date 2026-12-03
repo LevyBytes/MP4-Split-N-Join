@@ -14,9 +14,11 @@ use std::sync::Arc;
 use egui::epaint::{CornerRadius, Shape};
 use egui::{Align2, Color32, FontFamily, FontId, Id, Pos2, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2};
 
+mod access;
 mod controls;
 mod icons;
 
+pub use access::{ReadingOrder, dialog, heard_when_moved, in_reading_order, time_field, timeline};
 pub use controls::{Button, Element, Kind, element, element_rect, fit_middle, focus_ring, hatch, keep_toggle, link, segmented, segmented_to, take_elements, text};
 pub use icons::{Icon, icon};
 
@@ -171,6 +173,8 @@ pub fn fonts(system: bool) -> egui::FontDefinitions {
 /// itself would use (DirectWrite's fallback on Windows, fontconfig's on Linux), such as for a file
 /// name in another script.
 pub fn install(ctx: &egui::Context) {
+    // first, so the description is in reading order before any other plugin passes it on
+    ctx.add_plugin(ReadingOrder);
     ctx.set_fonts(fonts(true));
     ctx.add_font_provider(Arc::new(egui_system_font_provider::SystemFontProvider::new()));
     ctx.set_visuals_of(egui::Theme::Light, visuals(&LIGHT));
@@ -184,6 +188,8 @@ pub fn install(ctx: &egui::Context) {
         s.text_styles.insert(egui::TextStyle::Small, regular(12.0));
         s.text_styles.insert(egui::TextStyle::Heading, semibold(16.0));
         s.text_styles.insert(egui::TextStyle::Monospace, mono(13.0));
+        // a touch screen selects no text: its labels are then text to screen readers, not buttons
+        s.interaction.selectable_labels = !crate::language::TOUCH;
     });
 }
 

@@ -3,17 +3,23 @@
 they run the same way, and can be checked, on a developer's machine.
 
 Usage:
-    python scripts/ci.py ffmpeg FOLDER     download the pinned ffmpeg build, check its SHA-256,
-                                           unpack ffmpeg.exe and ffprobe.exe into FOLDER/bin and
-                                           put that first on PATH (GitHub's too, for later steps)
+    python scripts/ci.py ffmpeg FOLDER     download the pinned ffmpeg build for this system, check
+                                           its SHA-256, unpack ffmpeg and ffprobe into FOLDER/bin
+                                           and put that first on PATH (GitHub's too, for later
+                                           steps)
+    python scripts/ci.py rust              the toolchain RUSTUP_TOOLCHAIN names, with clippy and
+                                           rustfmt (and rustup, on a Linux runner without it)
     python scripts/ci.py check             formatting, clippy, every test, the workflow and file
                                            size checks
-    python scripts/ci.py package FOLDER    the release build, its version resource, the program as
-                                           agents use it, then the zip, SHA256SUMS.txt and
-                                           RELEASE_NOTES.md in FOLDER
+    python scripts/ci.py package FOLDER    Windows: the release build, its version resource, the
+                                           program as agents use it and the licence texts built
+                                           into it, then mp4splitnjoin.exe in FOLDER
+    python scripts/ci.py draft FOLDER      the release's files in FOLDER, each checked there:
+                                           SHA256SUMS.txt for them and RELEASE_NOTES.md
 
+Linux's AppImage is made by scripts/ci_appimage.py, Android's app by scripts/ci_android.py.
 Standard library only. Each command is printed before it runs, with its output; the first failure
-stops with exit status 1. In a workflow step (GITHUB_OUTPUT set), package also gives the release's
+stops with exit status 1. In a workflow step (GITHUB_OUTPUT set), draft also gives the release's
 tag, v<the version in Cargo.toml>, as the step's output `tag`.
 """
 
@@ -22,10 +28,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import platform
 import queue
+import shutil
+import stat
 import struct
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -40,6 +50,15 @@ PRODUCT = "MP4 Split N Join"
 # version the tests are run with locally. The SHA-256 is the one GitHub lists for the file.
 FFMPEG_URL = "https://github.com/GyanD/codexffmpeg/releases/download/8.1.1/ffmpeg-8.1.1-essentials_build.zip"
 FFMPEG_SHA256 = "6f58ce889f59c311410f7d2b18895b33c03456463486f3b1ebc93d97a0f54541"
+# On Linux: BtbN's build of ffmpeg's 8.1 branch from 2026-11-30, the last of that month, which BtbN
+# keeps; for each processor, with the SHA-256 GitHub lists for the file.
+BTBN = "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n8.1.3-1018-g945159fc5b"
+FFMPEG_LINUX = {
+    "x86_64": (f"{BTBN}-linux64-gpl-8.1.tar.xz", "3bd3f0fbc19de29dc1ab395ca8539cd4f202d6a95be6a7ff7a8e2ddb966f92da"),
+    "aarch64": (f"{BTBN}-linuxarm64-gpl-8.1.tar.xz", "ecc3b94e08441bbb1d1ed4e1d27c6000d8f8e7069a74661db639b8228fce6fdd"),
+}
+# The release's Linux processors, as AppImage names them
+ARCHES = ("x86_64", "aarch64")
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
@@ -78,46 +97,123 @@ def python(script: str) -> list[str | Path]:
 # ---- ffmpeg ------------------------------------------------------------------------------------
 
 
-def ffmpeg(folder: Path) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    archive = folder / "ffmpeg.zip"
-    if not archive.is_file() or sha256(archive) != FFMPEG_SHA256:
+def download(url: str, digest: str, path: Path) -> None:
+    """`url` into `path` (kept when it is there with the pinned SHA-256 already), checked by it."""
+    if not path.is_file() or sha256(path) != digest:
         for attempt in range(1, 4):
-            print(f"Downloading {FFMPEG_URL} (attempt {attempt})", flush=True)
+            print(f"Downloading {url} (attempt {attempt})", flush=True)
             try:
-                with urllib.request.urlopen(FFMPEG_URL, timeout=120) as response, archive.open("wb") as out:
+                with urllib.request.urlopen(url, timeout=120) as response, path.open("wb") as out:
                     while block := response.read(1 << 20):
                         out.write(block)
                 break
             except OSError as e:
                 print(f"download failed: {e}", flush=True)
                 if attempt == 3:
-                    raise Failed("ffmpeg could not be downloaded") from e
+                    raise Failed(f"{path.name} could not be downloaded") from e
                 time.sleep(10 * attempt)
-    got = sha256(archive)
-    if got != FFMPEG_SHA256:
-        raise Failed(f"ffmpeg.zip has SHA-256 {got}, not the pinned {FFMPEG_SHA256}")
-    print(f"ffmpeg.zip SHA-256 {got}: as pinned")
+    got = sha256(path)
+    if got != digest:
+        raise Failed(f"{path.name} has SHA-256 {got}, not the pinned {digest}")
+    print(f"{path.name} SHA-256 {got}: as pinned")
+
+
+def ffmpeg(folder: Path) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
     bin_dir = folder / "bin"
     bin_dir.mkdir(exist_ok=True)
-    with zipfile.ZipFile(archive) as z:
-        for wanted in ("ffmpeg.exe", "ffprobe.exe"):
-            names = [n for n in z.namelist() if n.endswith(f"/bin/{wanted}")]
-            if len(names) != 1:
-                raise Failed(f"ffmpeg.zip holds {len(names)} copies of bin/{wanted}")
-            # written under its own name only, whatever the path inside the archive
-            (bin_dir / wanted).write_bytes(z.read(names[0]))
-    os.environ["PATH"] = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
+    if os.name == "nt":
+        archive = folder / "ffmpeg.zip"
+        download(FFMPEG_URL, FFMPEG_SHA256, archive)
+        with zipfile.ZipFile(archive) as z:
+            for wanted in ("ffmpeg.exe", "ffprobe.exe"):
+                names = [n for n in z.namelist() if n.endswith(f"/bin/{wanted}")]
+                if len(names) != 1:
+                    raise Failed(f"ffmpeg.zip holds {len(names)} copies of bin/{wanted}")
+                # written under its own name only, whatever the path inside the archive
+                (bin_dir / wanted).write_bytes(z.read(names[0]))
+        program = bin_dir / "ffmpeg.exe"
+    else:
+        machine = platform.machine()
+        if machine not in FFMPEG_LINUX:
+            raise Failed(f"no pinned ffmpeg for {machine}")
+        url, digest = FFMPEG_LINUX[machine]
+        archive = folder / "ffmpeg.tar.xz"
+        download(url, digest, archive)
+        with tarfile.open(archive, "r:xz") as t:
+            for wanted in ("ffmpeg", "ffprobe"):
+                members = [m for m in t.getmembers() if m.isfile() and m.name.endswith(f"/bin/{wanted}")]
+                if len(members) != 1:
+                    raise Failed(f"ffmpeg.tar.xz holds {len(members)} copies of bin/{wanted}")
+                source = t.extractfile(members[0])
+                assert source is not None
+                # written under its own name only, whatever the path inside the archive
+                (bin_dir / wanted).write_bytes(source.read())
+                (bin_dir / wanted).chmod(0o755)
+        program = bin_dir / "ffmpeg"
+    add_to_path(bin_dir)
+    run([program, "-hide_banner", "-version"])
+
+
+def add_to_path(folder: Path) -> None:
+    """`folder` first on PATH, for this script and, in a workflow, for the steps after it."""
+    os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"
     if github_path := os.environ.get("GITHUB_PATH"):
         with open(github_path, "a", encoding="utf-8") as f:
-            f.write(f"{bin_dir}\n")
-    run([bin_dir / "ffmpeg.exe", "-hide_banner", "-version"])
+            f.write(f"{folder}\n")
+
+
+# ---- rust --------------------------------------------------------------------------------------
+
+RUSTUP_INIT = "https://static.rust-lang.org/rustup/dist/{}/rustup-init"
+
+
+def rust() -> None:
+    """The toolchain RUSTUP_TOOLCHAIN names, with clippy and rustfmt; rustup first on a Linux
+    runner that has none, its installer checked by the SHA-256 published beside it."""
+    toolchain = os.environ.get("RUSTUP_TOOLCHAIN")
+    if not toolchain:
+        raise Failed("RUSTUP_TOOLCHAIN names no toolchain")
+    rustup = shutil.which("rustup")
+    if rustup is None:
+        triples = {"x86_64": "x86_64-unknown-linux-gnu", "aarch64": "aarch64-unknown-linux-gnu"}
+        if os.name == "nt" or platform.machine() not in triples:
+            raise Failed("rustup is not on PATH")
+        url = RUSTUP_INIT.format(triples[platform.machine()])
+        with urllib.request.urlopen(f"{url}.sha256", timeout=60) as response:
+            digest = response.read().decode().split()[0]
+        with tempfile.TemporaryDirectory(prefix="rustup-") as scratch:
+            init = Path(scratch) / "rustup-init"
+            download(url, digest, init)
+            init.chmod(0o755)
+            run([init, "-y", "--no-modify-path", "--profile", "minimal", "--default-toolchain", "none"])
+        add_to_path(Path.home() / ".cargo" / "bin")
+        rustup = str(Path.home() / ".cargo" / "bin" / "rustup")
+    run([rustup, "toolchain", "install", toolchain, "--profile", "minimal", "--component", "clippy,rustfmt", "--no-self-update"])
 
 
 # ---- check -------------------------------------------------------------------------------------
 
 
+def private_runtime_folder() -> None:
+    """On Linux the bridge's socket goes only in $XDG_RUNTIME_DIR when this account alone can open
+    it, as a desktop session's is. Where it is not (a CI runner, WSL's shared folder), the tests
+    get a folder of their own like it."""
+    current = os.environ.get("XDG_RUNTIME_DIR", "")
+    try:
+        st = os.stat(current) if current else None
+    except OSError:
+        st = None
+    if st and stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and st.st_mode & 0o077 == 0:
+        return
+    folder = tempfile.mkdtemp(prefix="xdg-runtime-")  # made for this account alone (0700)
+    os.environ["XDG_RUNTIME_DIR"] = folder
+    print(f"XDG_RUNTIME_DIR ({current or 'not set'}) is not this account's alone: the tests use {folder}", flush=True)
+
+
 def check() -> None:
+    if os.name != "nt":
+        private_runtime_folder()
     run(["cargo", "fmt", "--all", "--check"])
     run(["cargo", "clippy", "--all-targets", "--locked", "--", "-D", "warnings"])
     run(["cargo", "test", "--locked"])
@@ -128,10 +224,16 @@ def check() -> None:
 # ---- package -----------------------------------------------------------------------------------
 
 
+def manifest() -> tuple[str, str]:
+    """The version in Cargo.toml, and the repository as `owner/name`."""
+    package = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+    return package["version"], package["repository"].removeprefix("https://github.com/")
+
+
 def package(out: Path) -> None:
-    manifest = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]
-    version = manifest["version"]
-    repository = manifest["repository"].removeprefix("https://github.com/")
+    if os.name != "nt":
+        raise Failed("package makes the Windows program; scripts/ci_appimage.py package makes the AppImage")
+    version, _ = manifest()
     run(["cargo", "build", "--release", "--locked"])
     meta = subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked"], cwd=ROOT, capture_output=True, check=True, creationflags=NO_WINDOW)
     exe = Path(json.loads(meta.stdout)["target_directory"]) / "release" / "mp4splitnjoin.exe"
@@ -139,28 +241,55 @@ def package(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="mp4splitnjoin-release-check-") as scratch:
         check_as_agents_use_it(exe, Path(scratch))
-    name = f"MP4-Split-N-Join-{version}-windows-x64"
-    archive = out / f"{name}.zip"
-    files = [(exe, "mp4splitnjoin.exe"), (ROOT / "LICENSE", "LICENSE"), (ROOT / "NOTICE", "NOTICE"), (ROOT / "THIRD_PARTY_NOTICES.txt", "THIRD_PARTY_NOTICES.txt")]
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for source, inside in files:
-            z.write(source, f"{name}/{inside}")
-    digest = sha256(archive)
-    (out / "SHA256SUMS.txt").write_text(f"{digest}  {archive.name}\n", encoding="utf-8", newline="\n")
-    (out / "RELEASE_NOTES.md").write_text(release_notes(version, archive.name, repository), encoding="utf-8", newline="\n")
-    print(f"\n{archive} ({archive.stat().st_size:,} bytes), SHA-256 {digest}")
+    # the release is the program alone: it shows NOTICE, LICENSE and THIRD_PARTY_NOTICES.txt in
+    # About, Licences and notices, so it carries each of them whole
+    asset = out / "mp4splitnjoin.exe"
+    shutil.copyfile(exe, asset)
+    built = asset.read_bytes()
+    for name in ("NOTICE", "LICENSE", "THIRD_PARTY_NOTICES.txt"):
+        if (ROOT / name).read_bytes() not in built:
+            raise Failed(f"{asset.name} does not carry {name} whole")
+    print(f"{asset.name} carries NOTICE, LICENSE and THIRD_PARTY_NOTICES.txt whole")
+    print(f"\n{asset} ({asset.stat().st_size:,} bytes), SHA-256 {sha256(asset)}")
+
+
+# ---- draft -------------------------------------------------------------------------------------
+
+
+def release_files(version: str) -> list[str]:
+    """Every file of the release, in the order the notes name them."""
+    images = [f"MP4-Split-N-Join-{version}-{arch}.AppImage" for arch in ARCHES]
+    return ["mp4splitnjoin.exe", *images, f"MP4-Split-N-Join-{version}.apk", *(f"{i}.zsync" for i in images), "appimage-runtime-source.tar.xz"]
+
+
+def draft(folder: Path) -> None:
+    """The release's files, made by the Windows, Linux and Android jobs, all there and nothing else; then
+    SHA256SUMS.txt for them and RELEASE_NOTES.md."""
+    version, repository = manifest()
+    wanted = release_files(version)
+    present = sorted(p.name for p in folder.iterdir() if p.is_file() and p.name not in ("SHA256SUMS.txt", "RELEASE_NOTES.md"))
+    if sorted(wanted) != present:
+        raise Failed(f"the release's files are {present}, not {sorted(wanted)}")
+    sums = "".join(f"{sha256(folder / name)}  {name}\n" for name in wanted)
+    (folder / "SHA256SUMS.txt").write_text(sums, encoding="utf-8", newline="\n")
+    (folder / "RELEASE_NOTES.md").write_text(release_notes(version, repository), encoding="utf-8", newline="\n")
+    print(sums, flush=True)
     if github_output := os.environ.get("GITHUB_OUTPUT"):
         with open(github_output, "a", encoding="utf-8") as f:
             f.write(f"tag=v{version}\n")
         print(f"the release's tag: v{version}")
 
 
-def release_notes(version: str, archive: str, repository: str) -> str:
+def release_notes(version: str, repository: str) -> str:
+    image = f"MP4-Split-N-Join-{version}-x86_64.AppImage"
     return (
-        f"{PRODUCT} {version} for Windows, 64 bit.\n\n"
-        f"Unzip `{archive}` anywhere and run `mp4splitnjoin.exe`; it needs no installation. It writes nothing beside itself unless you turn on Remember settings in ⋯; then its settings are kept in `mp4splitnjoin.json` next to it, so removing it is deleting its folder.\n\n"
-        f"To check the download, compare its SHA-256 with `SHA256SUMS.txt`, or run `gh attestation verify {archive} --repo {repository}`, which shows it was built by this repository's release workflow from the commit the tag `v{version}` marks.\n\n"
-        "This release is not code signed, so Windows SmartScreen may warn the first time it runs: choose More info, then Run anyway.\n"
+        f"{PRODUCT} {version} for Windows, Linux and Android.\n\n"
+        "- **Windows** (64 bit): download `mp4splitnjoin.exe`, put it in a folder of its own and run it. It needs no installation and nothing beside it, as its licences are built in (⋯ ▸ About ▸ Licences and notices). This release is not code signed, so Windows SmartScreen may warn the first time it runs: choose More info, then Run anyway.\n"
+        f"- **Linux** (64 bit PCs): download `{image}`, or `MP4-Split-N-Join-{version}-aarch64.AppImage` for ARM, mark it executable (`chmod +x {image}`, or in its file properties) and run it. It needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or a later release), a desktop with Vulkan or OpenGL drivers, ALSA sound and FUSE (most have them); without FUSE, start it with `--appimage-extract-and-run`.\n"
+        f"- **Android** (8.0 or newer, on 64 bit ARM or x86-64): download `MP4-Split-N-Join-{version}.apk` on the phone or tablet and open it; the first time, Android asks to allow installing apps from the browser or file manager it was opened in. The app is shown in landscape. It opens videos through Android's file picker, or from a file manager's Open with, and saves the parts to a folder you pick.\n\n"
+        "It writes nothing beside itself unless you turn on Remember settings in ⋯; then its settings and the session are kept in `mp4splitnjoin.json` next to it (next to the AppImage file on Linux, in the app's own storage on Android). ⋯ ▸ Check for updates asks GitHub for the latest release when clicked.\n\n"
+        f"To check a download, compare its SHA-256 with `SHA256SUMS.txt`, or run `gh attestation verify <file> --repo {repository}`, which shows it was built by this repository's release workflow from the commit the tag `v{version}` marks.\n\n"
+        "`appimage-runtime-source.tar.xz` is the source of the AppImage runtime each AppImage file begins with, and of the libfuse it links in, as libfuse's licence asks. The `.zsync` files let AppImage managers, such as Gear Lever and AppImageUpdate, update an AppImage from this page.\n"
     )
 
 
@@ -290,10 +419,14 @@ def main() -> int:
     try:
         if args[:1] == ["ffmpeg"] and len(args) == 2:
             ffmpeg(Path(args[1]).resolve())
+        elif args == ["rust"]:
+            rust()
         elif args == ["check"]:
             check()
         elif args[:1] == ["package"] and len(args) == 2:
             package(Path(args[1]).resolve())
+        elif args[:1] == ["draft"] and len(args) == 2:
+            draft(Path(args[1]).resolve())
         else:
             print(__doc__, file=sys.stderr)
             return 2

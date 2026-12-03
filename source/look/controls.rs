@@ -95,7 +95,8 @@ impl<'a> Button<'a> {
         let p = palette(ui);
         let font = if self.strong_text { semibold(13.0) } else { regular(13.0) };
         let galley = (!self.label.is_empty()).then(|| ui.painter().layout_no_wrap(self.label.to_owned(), font, Color32::PLACEHOLDER));
-        let key = self.key.map(|k| ui.painter().layout_no_wrap(k.to_owned(), mono(11.0), Color32::PLACEHOLDER));
+        // no key drawn on a touch screen, where there is seldom a keyboard
+        let key = self.key.filter(|_| !crate::language::TOUCH).map(|k| ui.painter().layout_no_wrap(k.to_owned(), mono(11.0), Color32::PLACEHOLDER));
         let height = match self.kind {
             Kind::Strong => 36.0,
             Kind::Round => 40.0,

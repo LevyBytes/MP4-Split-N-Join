@@ -32,19 +32,19 @@ pub struct Movie {
 
 impl Movie {
     pub fn open(path: &Path) -> Result<Movie, String> {
-        let shown = path.display();
+        let shown = crate::files::shown(path);
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        let reader = filmcraft_media::reader::FileReader::open(path).map_err(|e| format!("{shown}: {e}"))?;
-        let source = filmcraft_codecs::Mp4Source::open_reader(&name, Arc::new(reader)).map_err(|e| format!("{shown}: {e}"))?;
-        let file = std::fs::File::open(path).map_err(|e| format!("{shown}: {e}"))?;
+        let reader = crate::files::reader(path).map_err(|e| format!("{shown}: {e}"))?;
+        let source = filmcraft_codecs::Mp4Source::open_reader(&name, reader).map_err(|e| format!("{shown}: {e}"))?;
+        let file = crate::files::open(path).map_err(|e| format!("{shown}: {e}"))?;
         let index = filmcraft_isobmff::open(&file).map_err(|e| format!("{shown}: {e}"))?;
         // a joined video's parts each placed by their own edit list entry
         let source: SharedSource = crate::edits::wrap(Arc::new(source), &index);
         let info = source.info();
-        let Some(video) = info.video.clone() else { return Err(crate::t!("error-no-video", file = shown.to_string())) };
+        let Some(video) = info.video.clone() else { return Err(crate::t!("error-no-video", file = shown.clone())) };
         let timeline = Timeline::new(&index, info.duration);
         if timeline.frames.is_empty() {
-            return Err(crate::t!("error-no-frames", file = shown.to_string()));
+            return Err(crate::t!("error-no-frames", file = shown.clone()));
         }
         let (pn, pd) = (video.par.0.max(1) as f32, video.par.1.max(1) as f32);
         let aspect = (video.width.max(1) as f32 * pn / pd) / video.height.max(1) as f32;

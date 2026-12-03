@@ -93,8 +93,8 @@ pub fn join_at(clips: &[Clip], out: &Path, frame: Option<Tick>, progress: &Progr
         let i = match inputs.iter().position(|x| x.path == c.input) {
             Some(i) => i,
             None => {
-                let src = File::open(&c.input).map_err(|e| failed(format!("{}: {e}", c.input.display())))?;
-                let file = filmcraft_isobmff::open(&src).map_err(|e| failed(format!("{}: {e}", c.input.display())))?;
+                let src = crate::files::open(&c.input).map_err(|e| failed(format!("{}: {e}", crate::files::shown(&c.input))))?;
+                let file = filmcraft_isobmff::open(&src).map_err(|e| failed(format!("{}: {e}", crate::files::shown(&c.input))))?;
                 let tracks = track_times(&file);
                 inputs.push(Input { path: c.input.clone(), src, file, tracks });
                 inputs.len() - 1
@@ -102,13 +102,12 @@ pub fn join_at(clips: &[Clip], out: &Path, frame: Option<Tick>, progress: &Progr
         };
         which.push(i);
     }
-    let out_id = std::fs::canonicalize(out).ok();
-    if let Some(x) = inputs.iter().find(|x| out_id.is_some() && std::fs::canonicalize(&x.path).ok() == out_id) {
-        return Err(failed(format!("{} is one of the videos being joined.", x.path.display())));
+    if let Some(x) = inputs.iter().find(|x| crate::files::same(&x.path, out)) {
+        return Err(failed(format!("{} is one of the videos being joined.", crate::files::shown(&x.path))));
     }
     let first = &inputs[0];
     if first.tracks.is_empty() {
-        return Err(failed(t!("error-file-nothing-to-copy", file = first.path.display().to_string())));
+        return Err(failed(t!("error-file-nothing-to-copy", file = crate::files::shown(&first.path))));
     }
     let entry = |x: &Input, t: &TrackTime| x.file.tracks[t.index].entries.first().cloned();
     for x in &inputs[1..] {
@@ -120,7 +119,7 @@ pub fn join_at(clips: &[Clip], out: &Path, frame: Option<Tick>, progress: &Progr
                 a.kind == b.kind && (if retimed_video { same_entry_but_rate(&ea, &eb) } else { a.timescale == b.timescale && same_entry(&ea, &eb) })
             });
         if !same {
-            return Err(failed(format!("{} does not have the same tracks and formats as {}; joining them would need re-encoding.", x.path.display(), first.path.display())));
+            return Err(failed(format!("{} does not have the same tracks and formats as {}; joining them would need re-encoding.", crate::files::shown(&x.path), crate::files::shown(&first.path))));
         }
     }
     // each clip's pieces (more than one when it crosses a seam of a joined video), in order
@@ -129,7 +128,7 @@ pub fn join_at(clips: &[Clip], out: &Path, frame: Option<Tick>, progress: &Progr
     for (c, &w) in clips.iter().zip(&which) {
         let ps = plan_pieces(&inputs[w].file, c.start, c.end);
         if ps.is_empty() {
-            return Err(failed(format!("{}: a part is empty.", c.input.display())));
+            return Err(failed(format!("{}: a part is empty.", crate::files::shown(&c.input))));
         }
         // a part recorded at another rate than the joined one: its pictures only
         let video = inputs[w].tracks.iter().position(|t| t.kind == TrackKind::Video);
@@ -149,13 +148,13 @@ pub fn join_at(clips: &[Clip], out: &Path, frame: Option<Tick>, progress: &Progr
         *current = out.to_path_buf();
     }
     let brand = if first.file.is_quicktime { Brand::Mov } else { Brand::Mp4 };
-    let file = OpenOptions::new().read(true).write(true).create(true).truncate(true).open(out).map_err(|e| failed(format!("{}: {e}", out.display())))?;
+    let file = crate::files::create(out).map_err(|e| failed(format!("{}: {e}", crate::files::shown(out))))?;
     let result = write_join_at(&inputs, &which, &plans, retime.as_ref(), BufFile::new(file), brand, progress);
     if result.is_err() {
-        let _ = std::fs::remove_file(out);
+        let _ = crate::files::remove(out);
     }
     result.map_err(|e| match e {
-        SplitError::Failed(m) => SplitError::Failed(format!("{}: {m}", out.display())),
+        SplitError::Failed(m) => SplitError::Failed(format!("{}: {m}", crate::files::shown(out))),
         e => e,
     })
 }

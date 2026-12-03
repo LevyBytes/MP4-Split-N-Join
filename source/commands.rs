@@ -90,6 +90,8 @@ pub const SPECS: &[Spec] = &[
     },
     Spec { id: "export.join", title: "Export the joined video", keys: "", help: "Writes the join to one file without re-encoding. A file that is already there is replaced only with `replace: true`; the source videos are never changed.", args: &[arg("path", Kind::Path, false, "Absolute path of the file to write; name-joined.mp4 (the first free name) in the Save to folder when left out."), arg("replace", Kind::Flag, false, "Replace the file if it is already there.")], writes: true },
     Spec { id: "export.cancel", title: "Cancel the export", keys: "Esc", help: "Stops the export that is running; the unfinished file is deleted.", args: &[], writes: false },
+    Spec { id: "session.export", title: "Export the session", keys: "", help: "Writes the session to a JSON file: the open videos with their split points, skipped parts and playheads, the video shown, the mode and the join. A file that is already there is replaced only with `replace: true`.", args: &[arg("path", Kind::Path, true, "Absolute path of the session file to write."), arg("replace", Kind::Flag, false, "Replace the file if it is already there.")], writes: true },
+    Spec { id: "session.import", title: "Import a session", keys: "", help: "Opens a session file in place of the open videos and the join. A video not where the file says is looked for by name in the session file's folder; one not found, or changed since (another size or length), is left out with its parts of the join, and the reply lists them.", args: &[arg("path", Kind::Path, true, "Absolute path of the session file.")], writes: false },
 ];
 
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -172,6 +174,13 @@ pub enum Command {
         replace: bool,
     },
     ExportCancel,
+    SessionExport {
+        path: PathBuf,
+        replace: bool,
+    },
+    SessionImport {
+        path: PathBuf,
+    },
 }
 
 impl Command {
@@ -199,6 +208,8 @@ impl Command {
             Command::ExportSplit { .. } => "export.split",
             Command::ExportJoin { .. } => "export.join",
             Command::ExportCancel => "export.cancel",
+            Command::SessionExport { .. } => "session.export",
+            Command::SessionImport { .. } => "session.import",
         }
     }
 
@@ -225,6 +236,11 @@ impl Command {
             match args.get(name).and_then(Value::as_str) {
                 None => Ok(None),
                 Some(s) => {
+                    // on Android, a document or folder an agent's app shared, as the picker gives them
+                    #[cfg(target_os = "android")]
+                    if s.starts_with("content://") {
+                        return Ok(Some(crate::android::docs::from_link(s)));
+                    }
                     let p = PathBuf::from(s);
                     if s.trim().is_empty() || !p.is_absolute() {
                         return Err(format!("{id}: `{name}` must be an absolute path"));
@@ -286,6 +302,8 @@ impl Command {
             "play.toggle" => Command::PlayToggle,
             "export.split" => Command::ExportSplit { video: number("video")?, folder: path("folder")?, replace: flag("replace") },
             "export.join" => Command::ExportJoin { path: path("path")?, replace: flag("replace") },
+            "session.export" => Command::SessionExport { path: path("path")?.ok_or_else(|| format!("{id}: missing required argument `path`"))?, replace: flag("replace") },
+            "session.import" => Command::SessionImport { path: path("path")?.ok_or_else(|| format!("{id}: missing required argument `path`"))? },
             _ => Command::ExportCancel,
         })
     }
@@ -374,6 +392,8 @@ mod tests {
             "join.rate": {"rate": "lowest"},
             "play.seek": {"at": "1:11.767"},
             "play.jump": {"direction": "next"},
+            "session.export": {"path": if cfg!(windows) { "C:\\s.json" } else { "/s.json" }},
+            "session.import": {"path": if cfg!(windows) { "C:\\s.json" } else { "/s.json" }},
         });
         for s in SPECS {
             let args = samples.get(s.id).cloned().unwrap_or_else(|| json!({}));

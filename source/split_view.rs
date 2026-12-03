@@ -93,7 +93,7 @@ impl App {
                     let edit = egui::TextEdit::singleline(&mut self.time_text).font(look::mono(16.0)).desired_width(width - 16.0).min_size(vec2(width, 32.0)).margin(Margin::symmetric(8, 6)).align(Align2::LEFT_CENTER);
                     let r = ui.add(edit).on_hover_text(t!("time-tip"));
                     let name = t!("time-name");
-                    ui.ctx().accesskit_node_builder(r.id, |n| n.set_label(name.as_str()));
+                    look::time_field(ui, &r, &name);
                     look::element(ui, "time", name, &r, true);
                     if r.lost_focus() {
                         match timefmt::parse(&self.time_text) {
@@ -132,7 +132,7 @@ impl App {
         let Some(v) = self.video() else { return };
         let folder = self.output_folder(Some(v));
         let planned = folder.as_ref().map(|f| v.planned(&rows, f)).unwrap_or_default();
-        let existing: Vec<String> = if self.job.is_none() { planned.iter().flatten().filter(|f| f.exists()).filter_map(|f| f.file_name().map(|n| n.to_string_lossy().into_owned())).collect() } else { Vec::new() };
+        let existing: Vec<String> = if self.job.is_none() { planned.iter().flatten().filter(|f| crate::files::exists(f)).filter_map(|f| f.file_name().map(|n| n.to_string_lossy().into_owned())).collect() } else { Vec::new() };
         let p2 = *p;
         self.save_to(ui, p, "pane_foot", folder, move |ui| {
             if !existing.is_empty() {
@@ -321,7 +321,7 @@ fn part_row(ui: &mut egui::Ui, p: &Palette, v: &Video, i: usize, count: usize, r
     let n = i + 1;
     let height = if row.kept { 64.0 } else { 48.0 };
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
-    let row_name = t!("part-name", n = n);
+    let row_name = t!("part-name", n = n, span = t!("time-span", from = v.fmt(row.start), to = v.fmt(row.end)));
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &row_name));
     look::element(ui, format!("parts.P{n}"), row_name, &response, true);
     if scroll {

@@ -88,12 +88,14 @@ fn the_server_speaks_both_eras_and_keeps_serving() {
     }
     let c = s.call("command_list", json!({}));
     let commands = c["structuredContent"]["commands"].as_array().unwrap();
-    assert_eq!(commands.len(), 22);
+    assert_eq!(commands.len(), 24);
     let find = |id: &str| commands.iter().find(|c| c["id"] == id).unwrap().clone();
     assert_eq!(find("file.open")["enabled"], true);
     assert_eq!(find("split.here")["enabled"], false);
     assert!(find("split.here")["why_not"].as_str().unwrap().contains("file.open"));
     assert_eq!(find("export.join")["writes_files"], true);
+    assert_eq!(find("session.export")["writes_files"], true);
+    assert_eq!(find("session.import")["enabled"], true);
     assert_eq!(find("play.toggle")["why_not"].as_str().unwrap(), "no video is open: run file.open first");
 
     // resources
@@ -243,7 +245,7 @@ fn the_terminal_words_print_json() {
     let (code, out) = run(&["commands"]);
     assert_eq!(code, Some(0));
     let v: Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(v["commands"].as_array().unwrap().len(), 22);
+    assert_eq!(v["commands"].as_array().unwrap().len(), 24);
     let (code, out) = run(&["describe", "split.here"]);
     assert_eq!(code, Some(0));
     assert_eq!(serde_json::from_str::<Value>(&out).unwrap()["keys"], "S");

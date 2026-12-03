@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MP4 Split N Join on Android. Its one permission is the network, for Check for updates' one
+     request when it is clicked; videos and folders come through Android's document picker, which
+     needs no permission, or from an agent's app that shares them. The screen stays in landscape,
+     the layout Windows and Linux show (the owner, 2026-12-02: "lets use landscape view instead of
+     protrait view for the apk"). From Android 16, tablets and other large screens may ignore that
+     and turn the app upright; the program then fits the same layout to the screen's width. Nothing
+     of the app is backed up: dataExtractionRules for Android 12 and later, fullBackupContent
+     before. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="levybytes.mp4snj">
+
+    <!-- Android 8.0 and newer (AAudio, which the sound plays through, came with it), for Android 17;
+         scripts/ci_android.py builds for these and adds the version from Cargo.toml -->
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- What an agent's app asks for to use the app (AgentService); Android asks the person, who can
+         take it back in Settings ▸ Apps. Android 9 asks "Allow <app> to <description>?", listing the
+         permission by its label, the app's name. -->
+    <permission
+        android:name="levybytes.mp4snj.permission.SPLIT_AND_JOIN"
+        android:description="@string/agents_permission_description"
+        android:label="@string/app_name"
+        android:protectionLevel="dangerous" />
+
+    <!-- extractNativeLibs false: Android loads the program from the app as it is, stored on 16 KB
+         pages, rather than copying it out at install -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:extractNativeLibs="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode|layoutDirection|locale|fontScale"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi">
+
+            <!-- the program, libmp4splitnjoin.so, which NativeActivity starts -->
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="mp4splitnjoin" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Open with MP4 Split N Join, from a files app -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="video/mp4" />
+                <data android:mimeType="video/quicktime" />
+                <data android:mimeType="video/x-m4v" />
+            </intent-filter>
+        </activity>
+
+        <!-- Agents: MCP 2026-07-28 over Android's Messenger, bound on demand by an agent's app holding
+             the permission above; nothing listens and nothing runs between bindings. -->
+        <service
+            android:name=".AgentService"
+            android:exported="true"
+            android:permission="levybytes.mp4snj.permission.SPLIT_AND_JOIN">
+            <intent-filter>
+                <action android:name="levybytes.mp4snj.MCP_BIND" />
+            </intent-filter>
+            <meta-data
+                android:name="levybytes.mp4snj.mcp.BINDING_VERSION"
+                android:value="1" />
+            <meta-data
+                android:name="levybytes.mp4snj.mcp.PROTOCOL_VERSION"
+                android:value="2026-07-28" />
+        </service>
+    </application>
+</manifest>

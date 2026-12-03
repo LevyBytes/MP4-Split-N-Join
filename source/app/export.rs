@@ -3,14 +3,23 @@
 use super::*;
 
 impl App {
-    /// The Save to folder: the chosen one, or the folder of `video`.
+    /// The Save to folder: the chosen one, or the folder of `video` where files can go there (on
+    /// Android, a folder picked whole, not the place of one picked video).
     pub(crate) fn output_folder(&self, video: Option<&Video>) -> Option<PathBuf> {
-        self.settings.save_dir.clone().or_else(|| video.and_then(|v| v.path().parent().map(Path::to_path_buf)))
+        self.settings.save_dir.clone().or_else(|| video.and_then(|v| v.path().parent()).filter(|d| crate::files::can_hold(d)).map(Path::to_path_buf))
     }
 
     /// Export from the window: the kept parts in Split mode (asking before replacing files), the
     /// joined video in Join mode.
     pub fn export(&mut self) {
+        // on Android a part can't go beside its video (a picked document's folder can't be
+        // written to): a folder is asked for first, and the export goes on once one is picked
+        #[cfg(target_os = "android")]
+        if self.settings.save_dir.is_none() && self.job.is_none() {
+            self.android.export_after_folder = true;
+            self.pick(Pick::SaveFolder, "", None);
+            return;
+        }
         match self.mode {
             Mode::Split => self.export_split(),
             Mode::Join => self.press(Command::ExportJoin { path: None, replace: false }),
@@ -23,15 +32,13 @@ impl App {
             return;
         }
         let Some(folder) = self.output_folder(self.video()) else { return };
-        let existing: Vec<PathBuf> = self.split_files(&folder).into_iter().filter(|p| p.exists()).collect();
+        let existing: Vec<PathBuf> = self.split_files(&folder).into_iter().filter(|p| crate::files::exists(p)).collect();
         if !existing.is_empty() {
             let names: Vec<String> = existing.iter().map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).collect();
             let n = names.len();
-            let text = format!("{}\n{}\n\n{}", t!("replace-where", count = n, folder = folder.display().to_string()), names.join("\n"), t!("replace-ask", count = n));
-            let answer = rfd::MessageDialog::new().set_title(t!("replace-title")).set_description(text).set_buttons(rfd::MessageButtons::YesNo).set_level(rfd::MessageLevel::Warning).show();
-            if answer != rfd::MessageDialogResult::Yes {
-                return;
-            }
+            let text = format!("{}\n{}\n\n{}", t!("replace-where", count = n, folder = crate::files::shown(&folder)), names.join("\n"), t!("replace-ask", count = n));
+            self.confirm(t!("replace-title"), text, Then::ExportSplit);
+            return;
         }
         self.press(Command::ExportSplit { video: None, folder: None, replace: true });
     }
@@ -94,7 +101,7 @@ impl App {
 
     pub(crate) fn status_line(&self, status: &Status) -> String {
         match status {
-            Status::Done { files, folder, secs, .. } => t!("export-done", count = files.len(), folder = folder.display().to_string(), seconds = format!("{secs:.1}")),
+            Status::Done { files, folder, secs, .. } => t!("export-done", count = files.len(), folder = crate::files::shown(folder), seconds = format!("{secs:.1}")),
             Status::Cancelled(_) => t!("export-cancelled"),
             Status::Failed(_, e) => t!("export-failed", error = e.as_str()),
         }

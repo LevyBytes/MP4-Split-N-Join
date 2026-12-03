@@ -144,7 +144,7 @@ impl App {
                 return Err("`path` must be an absolute path".into());
             }
             let movie = Movie::open(path)?;
-            return Ok(facts(&movie, std::fs::metadata(path).map_or(0, |m| m.len()), None));
+            return Ok(facts(&movie, crate::files::len(path).unwrap_or(0), None));
         }
         let v = &self.videos[self.named_video(params)?];
         Ok(facts(&v.movie, v.bytes, Some(v.number)))
@@ -222,7 +222,11 @@ impl App {
             Dialog::Keys => Some("Keys".to_owned()),
             Dialog::About => Some("About".to_owned()),
             Dialog::Licences => Some("Licences".to_owned()),
+            Dialog::Language => Some("Language".to_owned()),
+            Dialog::Updates(_) => Some("Check for updates".to_owned()),
             Dialog::Message { title, .. } => Some(title.clone()),
+            #[cfg(target_os = "android")]
+            Dialog::Confirm { title, .. } => Some(title.clone()),
         };
         let size = self.ctx.content_rect().size();
         json!({
