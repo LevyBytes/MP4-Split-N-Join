@@ -1,11 +1,18 @@
-//! Whether GitHub has a newer release: asked only when ⋯ ▸ Check for updates is clicked, of this
-//! repository's latest published release, the one place releases come from. The program downloads
-//! nothing itself; it links that release's page, where its files, SHA-256 and attestation are.
+//! Whether GitHub has a newer release: asked on Windows and Linux only when ⋯ ▸ Check for updates
+//! is clicked, of this repository's latest published release, the one place releases come from. The
+//! program downloads nothing itself; it links that release's page, where its files, SHA-256 and
+//! attestation are. On Android, Google Play updates the app, and Check for updates opens its page
+//! there ([`PLAY_PAGE`]) without asking GitHub (the owner, 2026-12-03: "the APK can be Google Play
+//! update only").
 
 use std::sync::{Arc, Mutex};
+#[cfg(not(target_os = "android"))]
 use std::time::Duration;
 
 use serde_json::Value;
+
+/// The app's page on Google Play, which Check for updates opens on Android.
+pub const PLAY_PAGE: &str = "https://play.google.com/store/apps/details?id=levybytes.mp4snj";
 
 /// What GitHub answered.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,6 +46,7 @@ impl Check {
 }
 
 /// Ask GitHub on a thread of its own; `ctx` repaints when the answer comes.
+#[cfg(not(target_os = "android"))]
 pub fn start(ctx: &egui::Context) -> Check {
     let check = Check::default();
     let (slot, ctx) = (check.answer.clone(), ctx.clone());
@@ -57,6 +65,7 @@ pub fn start(ctx: &egui::Context) -> Check {
 
 /// GitHub's latest release of `repository` (`https://github.com/<owner>/<name>`) against
 /// `current`.
+#[cfg(not(target_os = "android"))]
 pub fn ask(repository: &str, current: &str) -> Answer {
     let Some(path) = repository.strip_prefix("https://github.com/") else {
         return Answer::Failed(format!("{repository} is not a GitHub repository"));
@@ -75,9 +84,12 @@ pub fn ask(repository: &str, current: &str) -> Answer {
     }
 }
 
+#[cfg(not(target_os = "android"))]
 const AGENT: &str = concat!("MP4-Split-N-Join/", env!("CARGO_PKG_VERSION"));
 /// A release's description is short; a megabyte is far more than one needs.
+#[cfg(not(target_os = "android"))]
 const MOST: usize = 1 << 20;
+#[cfg(not(target_os = "android"))]
 const WAIT: Duration = Duration::from_secs(20);
 
 /// GitHub's status for a GET of `url`, and its answer when the status is 200; over HTTPS with
@@ -94,13 +106,6 @@ fn get(url: &str) -> Result<(u16, String), String> {
     }
     let text = response.body_mut().with_config().limit(MOST as u64).read_to_string().map_err(|e| e.to_string())?;
     Ok((status, text))
-}
-
-/// The same on Android, by the app's Java activity (Java's HTTPS checks the certificate with
-/// Android's own store and rules).
-#[cfg(target_os = "android")]
-fn get(url: &str) -> Result<(u16, String), String> {
-    crate::android::fetch(url, AGENT, MOST, WAIT)
 }
 
 /// What GitHub's answer `json` for the latest release of `repository` means for `current`.

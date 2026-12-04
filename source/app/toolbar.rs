@@ -248,12 +248,18 @@ impl App {
             self.import_session_dialog();
         }
         ui.separator();
-        // GitHub is asked only now, and only for its latest release
+        // Windows and Linux ask GitHub only now, and only for its latest release; on Android, which
+        // Google Play updates, the app's Play page opens instead
         let label = t!("menu-updates");
         let updates = ui.button(&label);
         look::element(ui, "menu.updates", label, &updates, true);
         if updates.clicked() {
-            self.dialog = Dialog::Updates(crate::updates::start(ui.ctx()));
+            #[cfg(not(target_os = "android"))]
+            {
+                self.dialog = Dialog::Updates(crate::updates::start(ui.ctx()));
+            }
+            #[cfg(target_os = "android")]
+            ui.ctx().open_url(egui::OpenUrl::new_tab(crate::updates::PLAY_PAGE));
             ui.close();
         }
         let label = t!("menu-keys");

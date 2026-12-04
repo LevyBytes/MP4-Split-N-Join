@@ -1,7 +1,7 @@
 // What the program asks of Android in any part of the app, the window (MainActivity) or agents
 // (AgentService), with the application's context: the documents and folders Android's picker gave
-// or an agent's app shared, and Check for updates' one request. source/android/jvm.rs calls these
-// static methods; start() hands the program this class and the app's own folder first.
+// or an agent's app shared. source/android/jvm.rs calls these static methods; start() hands the
+// program this class and the app's own folder first.
 package levybytes.mp4snj;
 
 import android.content.ContentResolver;
@@ -12,13 +12,7 @@ import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-
-import javax.net.ssl.HttpsURLConnection;
 
 public final class Docs {
     static {
@@ -164,44 +158,6 @@ public final class Docs {
         } catch (Exception e) {
             lastError = e.toString();
             return "";
-        }
-    }
-
-    /**
-     * Check for updates' request: a GET of `url` over HTTPS, its certificate checked by Android;
-     * the status and the answer (at most `limit` bytes), or "0" and what went wrong.
-     */
-    public static String[] fetch(String url, String agent, int limit, int timeout) {
-        HttpsURLConnection http = null;
-        try {
-            http = (HttpsURLConnection) new URL(url).openConnection();
-            http.setConnectTimeout(timeout);
-            http.setReadTimeout(timeout);
-            http.setRequestProperty("User-Agent", agent);
-            http.setRequestProperty("Accept", "application/vnd.github+json");
-            http.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
-            int status = http.getResponseCode();
-            if (status != 200) {
-                return new String[] {String.valueOf(status), ""};
-            }
-            ByteArrayOutputStream body = new ByteArrayOutputStream();
-            try (InputStream in = http.getInputStream()) {
-                byte[] chunk = new byte[8192];
-                int n;
-                while ((n = in.read(chunk)) > 0) {
-                    if (body.size() + n > limit) {
-                        return new String[] {"0", "GitHub's answer is longer than " + limit + " bytes"};
-                    }
-                    body.write(chunk, 0, n);
-                }
-            }
-            return new String[] {"200", new String(body.toByteArray(), StandardCharsets.UTF_8)};
-        } catch (Exception e) {
-            return new String[] {"0", e.toString()};
-        } finally {
-            if (http != null) {
-                http.disconnect();
-            }
         }
     }
 }

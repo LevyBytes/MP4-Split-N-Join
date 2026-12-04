@@ -1,7 +1,7 @@
 //! Android: the program's start, which Android's NativeActivity calls through android-activity
 //! ([`android_main`]), and what the app's Java activity (`android/app/src/main/java`,
 //! `MainActivity`) does for it: Android's document picker, the documents and folders it gives
-//! ([`docs`]), opening a folder in the files app and Check for updates' one request. The window is
+//! ([`docs`]) and opening a folder in the files app. The window is
 //! the one Windows and Linux show, in landscape, made to fit the screen ([`fit_screen`]), and
 //! described to screen readers ([`screen_readers`]). Agents' apps reach the app through its service
 //! ([`agents`]).
@@ -150,10 +150,4 @@ pub fn show_folder(path: &Path) {
     if let Some(tree) = docs::tree_of(path) {
         let _ = jvm::show_folder(&tree);
     }
-}
-
-/// Check for updates' request: the status and the body of a GET of `url`, at most `limit` bytes,
-/// over HTTPS with the certificate checked by Android.
-pub fn fetch(url: &str, agent: &str, limit: usize, timeout: Duration) -> Result<(u16, String), String> {
-    jvm::fetch(url, agent, limit, timeout)
 }

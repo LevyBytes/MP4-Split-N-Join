@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MP4 Split N Join on Android. Its one permission is the network, for Check for updates' one
-     request when it is clicked; videos and folders come through Android's document picker, which
-     needs no permission, or from an agent's app that shares them. The screen stays in landscape,
+<!-- MP4 Split N Join on Android. It asks for no permission and does not use the network: Google
+     Play updates it, and ⋯ ▸ Check for updates opens its Play page (the owner, 2026-12-03: "the APK
+     can be Google Play update only"); videos and folders come through Android's document picker,
+     which needs no permission, or from an agent's app that shares them. The screen stays in landscape,
      the layout Windows and Linux show (the owner, 2026-12-02: "lets use landscape view instead of
      protrait view for the apk"). From Android 16, tablets and other large screens may ignore that
      and turn the app upright; the program then fits the same layout to the screen's width. Nothing
@@ -14,8 +15,6 @@
     <!-- Android 8.0 and newer (AAudio, which the sound plays through, came with it), for Android 17;
          scripts/ci_android.py builds for these and adds the version from Cargo.toml -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37" />
-
-    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- What an agent's app asks for to use the app (AgentService); Android asks the person, who can
          take it back in Settings ▸ Apps. Android 9 asks "Allow <app> to <description>?", listing the

@@ -69,7 +69,7 @@ rfd = "0.17"
 ureq = { version = "3.5", default-features = false, features = ["rustls-no-provider", "_ring", "platform-verifier"] }
 
 # Android: the window started by Android's NativeActivity (android-activity, through winit), and
-# the app's Java activity, reached over JNI, for the document picker and Check for updates
+# the app's Java activity, reached over JNI, for the document picker
 [target.'cfg(target_os = "android")'.dependencies]
 eframe = { version = "0.37", default-features = false, features = ["android-native-activity"] }
 winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }

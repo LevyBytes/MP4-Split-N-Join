@@ -1,10 +1,9 @@
-//! The calls into the app's Java: `Docs`, the documents and Check for updates' request, from any
-//! part of the app (the window or agents), and `MainActivity`, the window's picker. Each call
-//! attaches its thread to Java once, makes its references in a frame of its own that is freed after
-//! it, and clears a Java exception it raised, which then fails the call.
+//! The calls into the app's Java: `Docs`, the documents, from any part of the app (the window or
+//! agents), and `MainActivity`, the window's picker. Each call attaches its thread to Java once,
+//! makes its references in a frame of its own that is freed after it, and clears a Java exception
+//! it raised, which then fails the call.
 
 use std::sync::OnceLock;
-use std::time::Duration;
 
 use jni::objects::{GlobalRef, JClass, JObject, JObjectArray, JString, JValue, JValueOwned};
 use jni::{JNIEnv, JavaVM};
@@ -160,17 +159,4 @@ pub fn is_tree(uri: &str) -> bool {
 
 pub fn show_folder(tree: &str) -> Result<(), String> {
     call(On::Activity, "showFolder", &format!("({S})V"), &[Arg::Str(tree)], |_, v| v.v())
-}
-
-pub fn fetch(url: &str, agent: &str, limit: usize, timeout: Duration) -> Result<(u16, String), String> {
-    let limit = i32::try_from(limit).unwrap_or(i32::MAX);
-    let millis = i32::try_from(timeout.as_millis()).unwrap_or(i32::MAX);
-    let answer = call(On::Docs, "fetch", &format!("({S}{S}II)[{S}"), &[Arg::Str(url), Arg::Str(agent), Arg::Int(limit), Arg::Int(millis)], |env, v| strings(env, v.l()?))?;
-    match answer.as_deref() {
-        Some([status, body]) => match status.parse::<u16>() {
-            Ok(0) | Err(_) => Err(body.clone()),
-            Ok(code) => Ok((code, body.clone())),
-        },
-        _ => Err("no answer".to_owned()),
-    }
 }
