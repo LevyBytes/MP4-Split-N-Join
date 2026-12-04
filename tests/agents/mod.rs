@@ -216,7 +216,7 @@ fn an_agent_splits_and_joins_as_the_window_does() {
     join(&[Clip { input: b.clone(), start: Tick::ZERO, end: None }, Clip { input: a.clone(), start: Tick::ZERO, end: Some(t(3.0)) }], &reference_joined, &Progress::default()).unwrap();
     assert!(std::fs::read(&joined).unwrap() == std::fs::read(&reference_joined).unwrap(), "the joined file differs from the window's");
 
-    // cancelled as soon as asked: the unfinished file is deleted
+    // cancelled with the request: the export never starts, so no file is written
     let cancelled = out.join("cancelled.mp4");
     let id = s.id();
     let request = json!({"jsonrpc": "2.0", "id": id, "method": "tools/call", "params": {"name": "command_run", "arguments": {"id": "export.join", "args": {"path": cancelled}}, "_meta": session::meta()}});

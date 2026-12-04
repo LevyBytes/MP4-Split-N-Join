@@ -12,7 +12,7 @@ Download from the [latest release](https://github.com/LevyBytes/MP4-Split-N-Join
 
 - **Windows** (64 bit): `mp4splitnjoin.exe`. Put it in a folder of its own and run it; nothing is installed, and its licences are built in.
 - **Linux**: `MP4-Split-N-Join-<version>-x86_64.AppImage` for 64 bit PCs, or `-aarch64.AppImage` for ARM. Mark it executable (`chmod +x`, or in its file properties) and run it. It needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or a later release), a desktop with Vulkan or OpenGL drivers, ALSA sound and FUSE; without FUSE, start it with `--appimage-extract-and-run`.
-- **Android** (8.0 or newer, 64 bit ARM or x86-64): `MP4-Split-N-Join-<version>.apk`. Open it on the phone or tablet; the first time, Android asks to allow installing apps from the browser or file manager it was opened in. The app is shown in landscape.
+- **Android** (8.0 or newer, 64 bit ARM or x86-64): `MP4-Split-N-Join-<version>.apk`. Open it on the phone or tablet; the first time, Android asks to allow installing apps from the browser or file manager it was opened in.
 
 It writes nothing beside itself unless you turn on **Remember settings** in **⋯**. On Windows and Linux, **⋯ ▸ Check for updates** says whether the release page has a newer version; on Android, which Google Play updates, it opens the app's Google Play page. Each release is built by this repository's release workflow from the commit the release's tag marks, with the SHA-256 of each file and a GitHub build attestation (`gh attestation verify <file> --repo LevyBytes/MP4-Split-N-Join`).
 

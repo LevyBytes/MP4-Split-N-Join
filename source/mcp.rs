@@ -11,6 +11,7 @@
 //! the app's service instead (`android/agents.rs`), which [`handle_bound`] answers.
 //!
 //! `mcp/tool_list.rs`: the tools and their input schemas.
+//! `mcp/cancel.rs`: cancellations recorded before the requests that came with them.
 
 use std::collections::HashSet;
 use std::io::Write;
@@ -20,7 +21,7 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use craft_mcp_server::{Contents, Incoming, Info, Server, Tools, check_arguments, object, read_message, text_result};
+use craft_mcp_server::{Contents, Incoming, Info, Server, Tools, check_arguments, object, text_result};
 use serde_json::{Value, json};
 
 use crate::app::{App, Decoding};
@@ -29,6 +30,7 @@ use crate::settings::Settings;
 
 #[cfg(any(target_os = "android", test))]
 mod bound;
+mod cancel;
 mod tool_list;
 
 #[cfg(any(target_os = "android", test))]
@@ -121,10 +123,15 @@ impl Stop {
 }
 
 /// Run command `id` with `args`; an export is waited for, `progress` told how far it is (bytes
-/// written, of all), and stopped when `stop` says so.
+/// written, of all), and stopped when `stop` says so (never started when it says so already).
 pub fn run_command(host: &mut dyn Host, id: &str, args: Value, stop: &mut dyn FnMut() -> bool, progress: &mut dyn FnMut(u64, u64, &str)) -> Result<Value, String> {
+    let export = matches!(id, "export.split" | "export.join");
+    // a request cancelled already, as when its cancellation came with it, starts no export
+    if export && stop() {
+        return Err(format!("{id}: cancelled before it began; nothing was written"));
+    }
     let started = host.call("run", json!({"id": id, "args": args}))?;
-    if !matches!(id, "export.split" | "export.join") {
+    if !export {
         return Ok(started);
     }
     let mut cancelled = false;
@@ -410,19 +417,14 @@ pub fn serve(make: impl FnOnce() -> Box<dyn Host>) {
     let reader = {
         let stop = stop.clone();
         std::thread::spawn(move || {
-            let mut input = std::io::stdin().lock();
-            while let Ok(Some(incoming)) = read_message(&mut input, crate::pipe::MAX_LINE) {
-                // cancellation is seen at once, even while a long request runs
-                if let Incoming::Line(line) = &incoming
-                    && let Ok(v) = serde_json::from_str::<Value>(line)
-                    && v["method"] == "notifications/cancelled"
-                {
-                    let id = v["params"]["requestId"].to_string();
-                    stop.cancelled.lock().unwrap_or_else(PoisonError::into_inner).insert(id);
-                    continue;
-                }
-                if tx.send(incoming).is_err() {
-                    break;
+            // cancellation is seen at once, even while a long request runs, and before a request
+            // that came with it starts
+            let mut input = std::io::BufReader::new(std::io::stdin().lock());
+            'read: while let Some(batch) = cancel::next_messages(&mut input, &stop) {
+                for incoming in batch {
+                    if tx.send(incoming).is_err() {
+                        break 'read;
+                    }
                 }
             }
             stop.closing.store(true, Ordering::Relaxed);

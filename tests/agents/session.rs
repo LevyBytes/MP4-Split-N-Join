@@ -78,8 +78,8 @@ impl Session {
     /// One line as it is.
     pub fn raw(&mut self, text: &str) {
         let s = self.stdin.as_mut().unwrap();
-        s.write_all(text.as_bytes()).unwrap();
-        s.write_all(b"\n").unwrap();
+        // one write, so lines sent together arrive together
+        s.write_all(format!("{text}\n").as_bytes()).unwrap();
         s.flush().unwrap();
     }
 
