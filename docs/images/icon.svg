@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>MP4 Split N Join</title>
+  <!-- two film pieces shaped to fit together; magenta red exposures, 4.95:1 on the white film -->
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="#086ee5"/>
+  <g fill="#ffffff">
+    <path d="M44 76 H108 A12 12 0 0 1 120 88 V112 A16 16 0 0 1 120 144 V168 A12 12 0 0 1 108 180 H44 A12 12 0 0 1 32 168 V88 A12 12 0 0 1 44 76 Z"/>
+    <path d="M152 76 H212 A12 12 0 0 1 224 88 V168 A12 12 0 0 1 212 180 H152 A12 12 0 0 1 140 168 V148 A20 20 0 0 0 140 108 V88 A12 12 0 0 1 152 76 Z"/>
+  </g>
+  <g fill="#086ee5">
+    <rect x="43" y="86" width="13" height="13" rx="3"/><rect x="66.5" y="86" width="13" height="13" rx="3"/><rect x="90" y="86" width="13" height="13" rx="3"/>
+    <rect x="43" y="157" width="13" height="13" rx="3"/><rect x="66.5" y="157" width="13" height="13" rx="3"/><rect x="90" y="157" width="13" height="13" rx="3"/>
+    <rect x="154" y="86" width="13" height="13" rx="3"/><rect x="177.5" y="86" width="13" height="13" rx="3"/><rect x="201" y="86" width="13" height="13" rx="3"/>
+    <rect x="154" y="157" width="13" height="13" rx="3"/><rect x="177.5" y="157" width="13" height="13" rx="3"/><rect x="201" y="157" width="13" height="13" rx="3"/>
+  </g>
+  <g fill="#d81b60">
+    <rect x="43" y="108" width="62" height="40" rx="4"/>
+    <rect x="166" y="108" width="48" height="40" rx="4"/>
+  </g>
+</svg>
