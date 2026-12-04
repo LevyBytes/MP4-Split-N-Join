@@ -1,0 +1,7 @@
+# Security contact for mp4edit.download and MP4 Split N Join (RFC 9116).
+# Report a vulnerability privately through the repository's Security tab.
+Contact: https://github.com/LevyBytes/MP4-Split-N-Join/security/advisories/new
+Expires: 2027-12-03T00:00:00.000Z
+Policy: https://github.com/LevyBytes/MP4-Split-N-Join/security/policy
+Preferred-Languages: en
+Canonical: https://mp4edit.download/.well-known/security.txt

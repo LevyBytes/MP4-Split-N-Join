@@ -1,0 +1,10 @@
+# Content signals: how this site's content may be used for search (search), AI answers (ai-input) and AI training (ai-train).
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+
+# The shared AI-training preference token: training on this site's content is allowed.
+User-agent: __usage_ai-training
+Allow: /
+
+Sitemap: https://mp4edit.download/sitemap.xml
