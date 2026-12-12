@@ -20,13 +20,18 @@ pub(crate) fn clock(t: Tick) -> String {
     if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, (s / 60) % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
 }
 
-/// `47 962`: digits in groups of three.
+/// The space between groups of digits: a no-break space, which Unicode's bidi algorithm (UAX #9,
+/// rule W4) counts as part of the number, where a plain space would let the groups of `2 139`
+/// swap places in Arabic (rule N1) and read `139 2`.
+const GROUP: char = '\u{a0}';
+
+/// `47 962`: digits in groups of three, kept together as one number in either direction.
 pub(crate) fn grouped(n: usize) -> String {
     let s = n.to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
         if i > 0 && (s.len() - i).is_multiple_of(3) {
-            out.push(' ');
+            out.push(GROUP);
         }
         out.push(c);
     }
@@ -57,8 +62,25 @@ mod tests {
     #[test]
     fn frame_numbers_group_by_three() {
         assert_eq!(grouped(7), "7");
-        assert_eq!(grouped(47_962), "47 962");
-        assert_eq!(grouped(1_234_567), "1 234 567");
+        assert_eq!(grouped(47_962), "47\u{a0}962");
+        assert_eq!(grouped(1_234_567), "1\u{a0}234\u{a0}567");
+    }
+
+    /// The order a reader sees, as egui lays out a right-to-left line (the same unicode-bidi).
+    fn seen_right_to_left(text: &str) -> String {
+        let info = unicode_bidi::BidiInfo::new(text, Some(unicode_bidi::Level::rtl()));
+        let para = &info.paragraphs[0];
+        info.reorder_line(para, para.range.clone()).into_owned()
+    }
+
+    #[test]
+    fn grouped_numbers_keep_their_order_in_arabic() {
+        let seen = seen_right_to_left(&format!("الإطار {}", grouped(2_139)));
+        assert!(seen.starts_with("2\u{a0}139 "), "{seen:?}");
+        let seen = seen_right_to_left(&format!("الإطارات: {}", grouped(1_234_567)));
+        assert!(seen.starts_with("1\u{a0}234\u{a0}567 "), "{seen:?}");
+        // the cause: with a plain space the groups swap places, as the Play screenshots showed
+        assert!(seen_right_to_left("الإطار 2 139").starts_with("139 2 "));
     }
 
     #[test]

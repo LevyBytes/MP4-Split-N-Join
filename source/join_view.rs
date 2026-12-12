@@ -13,7 +13,7 @@ use egui::epaint::Shadow;
 use egui::{Align, Align2, Color32, CursorIcon, Frame, Layout, Margin, Rect, RichText, Role, Sense, Shape, Stroke, StrokeKind, TextureOptions, WidgetInfo, pos2, vec2};
 use filmcraft_time::Tick;
 
-use crate::app::{App, Drag, Job, JobKind, JoinPlaying, JoinView, Mode, NOTCH, detail_start, grouped, pane_head, size_text, span_length, span_narrower, span_text, span_wider, wheel_notches};
+use crate::app::{App, Drag, Job, JobKind, JoinPlaying, JoinView, Mode, NOTCH, detail_start, grouped, pane_head, pinching, size_text, span_length, span_narrower, span_text, span_wider, wheel_notches};
 use crate::audio::Sound;
 use crate::colours;
 use crate::commands::{At, Command};
@@ -32,8 +32,8 @@ mod timeline;
 /// No block on the join timeline is narrower than this.
 const MIN_BLOCK: f32 = 88.0;
 const MAX_ZOOM: f32 = 64.0;
-/// Each zoom button press, and each notch of the mouse wheel.
-const ZOOM_STEP: f32 = 1.5;
+/// Each zoom button press, each notch of the mouse wheel, and each step of a pinch.
+pub(crate) const ZOOM_STEP: f32 = 1.5;
 /// The next part's first frame is asked for this many seconds before its seam.
 const PREPARE: f64 = 1.0;
 

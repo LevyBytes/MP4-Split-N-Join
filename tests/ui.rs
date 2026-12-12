@@ -9,12 +9,14 @@
 //! CI, where they fail. Nothing here presses play, so no sound is played.
 //!
 //! - `join_window/`: the window in Join mode.
+//! - `pinch_window/`: a two finger pinch doing what the mouse wheel does.
 //! - `session_window/`: sessions exported, imported and kept, and Check for updates.
 //! - `bridge/`: an agent working this window through the `--control` bridge.
 
 mod bridge;
 mod common;
 mod join_window;
+mod pinch_window;
 mod reader_window;
 #[path = "agents/session.rs"]
 mod session;

@@ -6,6 +6,7 @@ use super::*;
 
 impl App {
     pub(super) fn main_column(&mut self, ui: &mut egui::Ui, p: &Palette) {
+        pinching(ui); // every frame, so that a touch after a pinch starts clear
         if self.videos.is_empty() {
             self.empty(ui, p);
             return;
@@ -21,9 +22,9 @@ impl App {
             }
         };
         let picture = self.picture(ui, p);
-        // the mouse wheel over the picture or the bar under it moves the playhead
-        let over = ui.rect_contains_pointer(picture.union(bar));
-        let notches = wheel_notches_at(ui, Id::unique("picture-wheel"), over);
+        // the mouse wheel over the picture or the bar under it, or a pinch there, moves the playhead
+        let area = picture.union(bar);
+        let notches = wheel_notches_at(ui, Id::unique("picture-wheel"), area, ui.rect_contains_pointer(area));
         if notches != 0 {
             self.scroll_playhead(notches);
         }
@@ -69,7 +70,7 @@ impl App {
         let name = if self.mode == Mode::Join { t!("picture-join-name") } else { t!("picture-name") };
         response.widget_info(|| WidgetInfo::labeled(Role::Video, true, &name));
         look::element(ui, "picture", name, &response, true);
-        if response.clicked() {
+        if response.clicked() && !pinching(ui) {
             self.press(Command::PlayToggle);
         }
         rect

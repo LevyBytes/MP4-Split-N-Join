@@ -43,7 +43,7 @@ mod toolbar;
 
 use ask::{Pick, Then};
 pub(crate) use columns::{diamond, pane_head};
-pub(crate) use spans::{detail_start, span_length, span_narrower, span_text, span_wider, wheel_notches, wheel_notches_at};
+pub(crate) use spans::{detail_start, pinching, span_length, span_narrower, span_text, span_wider, wheel_notches, wheel_notches_at};
 pub(crate) use text::{clock, grouped, size_text};
 
 pub(crate) const TITLE: &str = "MP4 Split N Join";

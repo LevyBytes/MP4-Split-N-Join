@@ -136,16 +136,23 @@ impl App {
         let (view, _) = ui.allocate_exact_size(vec2(width, 80.0), Sense::hover());
         let response = ui.interact(view, egui::Id::unique("join-timeline"), Sense::click_and_drag());
         let vw = view.width();
+        let pinch = pinching(ui);
+        // a pinch drops a held part where it was, as it is not a drag
+        if pinch {
+            self.jview.drag = None;
+        }
         let pointer = ui.input(|i| i.pointer.hover_pos());
+        let pinched = ui.input(|i| i.multi_touch().map(|t| t.center_pos).filter(|c| view.contains(*c)));
         let holding = self.jview.drag.is_some();
         if let Some(f) = zoom_by {
             zoom_view(&mut self.jview, f, vw / 2.0, &lens, vw);
         }
         // the mouse wheel zooms (a notch a zoom button's step, about the pointer), and scrolls while
-        // a part is held, so it can be carried past the edge; sideways scrolling always scrolls
-        if n > 0 && (response.hovered() || holding) {
+        // a part is held, so it can be carried past the edge; sideways scrolling always scrolls; a
+        // pinch over the blocks zooms about its centre
+        if n > 0 && (response.hovered() || holding || pinched.is_some()) {
             let (wheel, zoom) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta()));
-            let anchor = pointer.map_or(vw / 2.0, |q| (q.x - view.left()).clamp(0.0, vw));
+            let anchor = pinched.or(pointer).map_or(vw / 2.0, |q| (q.x - view.left()).clamp(0.0, vw));
             if zoom != 1.0 {
                 zoom_view(&mut self.jview, zoom.clamp(1.0 / ZOOM_STEP, ZOOM_STEP), anchor, &lens, vw);
             } else if holding {
@@ -199,6 +206,7 @@ impl App {
         let mut moved = None;
         if response.drag_started()
             && self.job.is_none()
+            && !pinch
             && let Some(q) = response.interact_pointer_pos()
             && let Some(i) = hit(q.x)
         {
@@ -213,6 +221,7 @@ impl App {
             moved = Some((from, gap));
         }
         if response.clicked()
+            && !pinch
             && let Some(q) = response.interact_pointer_pos()
             && let Some(i) = hit(q.x)
         {
@@ -347,10 +356,14 @@ impl App {
         for _ in 0..turned.unsigned_abs() {
             self.jview.span = if turned > 0 { span_narrower(self.jview.span, total) } else { span_wider(self.jview.span, total) };
         }
-        if response.drag_started() {
+        if response.drag_started() && !pinch {
             self.jview.detail_anchor = Some(w0);
         }
+        if pinch {
+            self.jview.detail_anchor = None; // a pinch zooms about the playhead, as the wheel does
+        }
         if (response.dragged() || response.clicked())
+            && !pinch
             && let Some(q) = response.interact_pointer_pos()
         {
             seek = Some(w0 + Tick::from_seconds_f64(f64::from(((q.x - r.left()) / r.width()).clamp(0.0, 1.0)) * span.seconds()));

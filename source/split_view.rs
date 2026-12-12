@@ -8,7 +8,7 @@ use egui::text::LayoutJob;
 use egui::{Align, Align2, Color32, Frame, Id, Layout, Margin, Rect, RichText, Role, Sense, Shape, Stroke, StrokeKind, TextFormat, WidgetInfo, pos2, vec2};
 use filmcraft_time::Tick;
 
-use crate::app::{App, JobKind, Mode, clock, detail_start, diamond, grouped, size_text, span_length, span_narrower, span_text, span_wider, wheel_notches};
+use crate::app::{App, JobKind, Mode, clock, detail_start, diamond, grouped, pinching, size_text, span_length, span_narrower, span_text, span_wider, wheel_notches};
 use crate::colours;
 use crate::commands::{At, Command};
 use crate::look::{self, Button, Icon, Kind, Palette};

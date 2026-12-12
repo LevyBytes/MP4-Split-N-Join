@@ -99,7 +99,9 @@ impl App {
         look::heard_when_moved(ui, &response, self.playing.is_none());
         look::element(ui, "timeline.overview", position, &response, true);
         let mut turned = wheel_notches(ui, &response);
+        let pinch = pinching(ui);
         if (response.dragged() || response.clicked())
+            && !pinch
             && let Some(pt) = response.interact_pointer_pos()
         {
             self.press(Command::PlaySeek { at: At::Time(at(pt.x)) });
@@ -154,10 +156,14 @@ impl App {
         }
         look::element(ui, "timeline.detail", &span_name, &response, true);
         turned += wheel_notches(ui, &response);
-        if response.drag_started() {
+        if response.drag_started() && !pinch {
             self.detail_anchor = Some(w0);
         }
+        if pinch {
+            self.detail_anchor = None; // a pinch zooms about the playhead, as the wheel does
+        }
         if (response.dragged() || response.clicked())
+            && !pinch
             && let Some(pt) = response.interact_pointer_pos()
         {
             let t = w0 + Tick::from_seconds_f64(f64::from(((pt.x - r.left()) / r.width()).clamp(0.0, 1.0)) * span.seconds());
