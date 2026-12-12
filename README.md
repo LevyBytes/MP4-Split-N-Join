@@ -6,6 +6,10 @@
 
 This project is inspired by MP4Splitter from [MP4Tools](https://sourceforge.net/projects/mp4joiner/) by Alex Thuering. I used his app a lot over the years to clip OBS and XSplit MP4 recordings for quick, shareable video game session clips with my gaming groups. The unique thing about MP4split at the time was zero transcoding, so you never lost quality on the clips it exported. But Split and Join were separate apps when, in my opinion, they should have been one application; the frame selection was finicky, the scrubber was horrendously laggy, and the UI needed a major overhaul. That's where this project, MP4 Split N Join, comes in. Research-backed UI design, much faster responsiveness, both split and join across multiple videos in one app, and my favorite: no transcoding.
 
+## Status
+
+Version 0.1.0 is not released yet. The download links below work once it is.
+
 ## Download
 
 Download from the [latest release](https://github.com/LevyBytes/MP4-Split-N-Join/releases/latest):
@@ -16,23 +20,17 @@ Download from the [latest release](https://github.com/LevyBytes/MP4-Split-N-Join
 
 It writes nothing beside itself unless you turn on **Remember settings** in **⋯**. On Windows and Linux, **⋯ ▸ Check for updates** says whether the release page has a newer version; on Android, which Google Play updates, it opens the app's Google Play page. Each release is built by this repository's release workflow from the commit the release's tag marks, with the SHA-256 of each file and a GitHub build attestation (`gh attestation verify <file> --repo LevyBytes/MP4-Split-N-Join`).
 
-## Use
+**Remember settings** in **⋯** is off at first, and then nothing is written beside the program. Turned on, the settings (last folder, save folder, cut choice, theme, language, recent recordings, window place, the frame rate for joins) and the session (the open recordings with their split points and playheads, and the join) are kept in `mp4splitnjoin.json` next to the program, next to the AppImage file on Linux and in the app's own storage on Android; the session is saved a moment after each change and when the program closes, and opens again at the next start. Turning it off deletes that file.
 
-- **Open…** (Ctrl+O), drop files on the window, pick one from **Recent recordings**, or start it with a file: `mp4splitnjoin.exe recording.mp4`.
-- Each open recording gets a tab between **Open…** and **Export**, labelled V1, V2 and on in the order they were opened. Each keeps its own split points, Keep and Skip choices and playhead. Ctrl+Tab and Ctrl+Shift+Tab move between tabs, Ctrl+W closes one, and the mouse wheel or the bar under the tabs scrolls them. Opening a file that is open shows its tab.
-- Move with the two timeline strips, the time field (Enter to go), **−1 s / +1 s**, the inner buttons (one frame back or forward) and the outer buttons (the previous or next split point, or the start or end when there is none). Clicking the picture plays and pauses. The mouse wheel over the picture or the buttons under it moves the playhead, later toward you and earlier away from you, a tenth of what the strip under the timeline shows a notch (a second while it shows ten), at least a frame.
-- The whole recording strip shows the time and frame number beside the playhead and the length and frame count at its end, and each part's tag, P1, P2 and on: in the part's colour when it is kept, grey when it is skipped, moved beside a part too narrow to hold it. The strip under it shows ten seconds around the playhead with their keyframes, and the bubble on the whole recording strip marks them; at the start and end of the recording it stops at the edge instead of centring. The mouse wheel over either strip shows less (away from you) or more (toward you): 1, 2, 5, 10, 20 and 30 seconds, minutes and hours, then the whole recording, and the bubble grows and shrinks with it. Each recording keeps its own.
-- **Cut at: Exact frame / Keyframe** chooses where splits land. With Keyframe, the playhead and the frame buttons move from keyframe to keyframe.
-- **Split here** (S) splits at the frame shown. **Split Parts** on the right shows each part, named in its colour, with its length, range and the file it becomes; click its heading to choose which open recording to split. **Keep / Skip** (K for the part at the playhead) chooses which parts are written. Click a part to go to its start; right-click it to remove a split point or all of them.
-- **Export N parts** writes the kept parts to the folder under **Save to** (the recording's folder until you change it), as `<name>-01.mp4`, `<name>-02.mp4` and so on. A notice warns when those files already exist, and Export asks before replacing them. Progress appears when an export takes longer than a second; **Cancel** or Esc stops it and deletes the unfinished file.
-- **Join Parts**, the bar at the bottom of the right column (or J), slides up into Join mode. It lists the join in order; under it, **Add parts** has each open recording with a button for each of its parts, labelled V(n)-P(n) in two colours with a plus, and keeps its place while the list grows. A button adds that part to the end of the join; a part already in it shows a check mark with its colours faded, and right-clicking it takes it out. A part skipped in Split Parts is grey and cannot be added (one already in the join stays). Right-click a part in the list to take it out, or the parts before or after it, or all of them. A part has the same colour in both modes. **Split Parts** at the top goes back.
-- In Join mode the picture, time field, frame buttons and play work in the joined video's time, across the seams between parts. Drag a part along the timeline or in the list to move it; while you hold it, the mouse wheel scrolls the timeline and Esc puts it back. Otherwise the mouse wheel zooms the timeline about the pointer, as **−**, **Fit** and **+** do, and the thumb of the bar under it shows how much of the join is in view. The strip under that steps through the same lengths as in Split mode. Alt+Left and Alt+Right move the part at the playhead one place, and **Remove** (Delete) takes it out.
-- **Export joined video** writes the parts in the order shown as one file, `<first recording's name>-joined.mp4` in the **Save to** folder (then `-joined-02` and on), nothing re-encoded. The parts must match: the same video codec and settings, size and audio. When one does not, the caution tape under the toolbar names it, Join Parts says what differs, and Export waits until it is removed.
-- Parts recorded at different frame rates (H.264) join too. The caution tape says so and names the rate the joined video uses, chosen above the list in Join Parts: **Lowest**, **Highest** (the default) or **Custom…**, kept for next time. Every frame of every part is kept; a part recorded at another rate plays faster or slower (a 30 fps part at 60 plays at 2× speed) and without its sound, since sound cannot change speed without re-encoding. Silence fills its time, so the sound after it stays in step. The tape's × hides it until what it says changes.
-- Times show `M:SS.mmm` for recordings under an hour and `H:MM:SS.mmm` from an hour up. Typed times can be `S`, `M:SS` or `H:MM:SS`, with or without milliseconds.
-- **⋯ ▸ Export session…** saves the open recordings, with their split points, Keep and Skip choices and playheads, the tab shown, the mode and the join, to a `.json` file; **Import session…** opens one in place of what is open, asking first. A recording no longer where the session file says is looked for by name in the session file's folder, so a folder of recordings and its session file can move together; one not found, or changed since, is left out, with its parts of the join, and a message names it.
-- **⋯** has the theme (Dark unless you choose Light or Follow Windows), **Language…**, **Remember settings**, the session files, **Check for updates**, the list of keys and About.
-- **On Android**, **Open…** shows Android's file picker, where several videos can be picked at once, and a files app's **Open with** sends a video to the app. A long press does what a right-click does. Two fingers do what the mouse wheel does wherever it acts: spread apart as the wheel turned away from you, pinched together as toward you. A mouse's wheel works as on Windows. Android lets the app write only in a folder you pick, so **Export** asks for one when **Save to** has none yet. Session files are opened and saved through the same picker.
+## Quick start
+
+1. Open a recording with **Open…** (Ctrl+O), or drop it on the window.
+2. Go to the frame where a clip should start or end and press **Split here** (S). Do the same at each cut.
+3. In **Split Parts**, choose **Keep** or **Skip** for each part (K for the part at the playhead).
+4. **Export N parts** writes the kept parts beside the recording, as `<name>-01.mp4`, `<name>-02.mp4` and so on.
+5. To make one video from several parts, press J (or click **Join Parts**), add them with **Add parts**, drag them into order and click **Export joined video**.
+
+You can open several recordings at once; each gets a tab and keeps its own split points. **⋯ ▸ Keys** lists every key.
 
 | Key | Does |
 | --- | --- |
@@ -52,21 +50,38 @@ It writes nothing beside itself unless you turn on **Remember settings** in **�
 | Ctrl+O | Open recordings |
 | Alt+X | Quit |
 
+<details>
+<summary>Everything the window does</summary>
+
+- **Open…** (Ctrl+O), drop files on the window, pick one from **Recent recordings**, or start it with a file: `mp4splitnjoin.exe recording.mp4`.
+- Each open recording gets a tab between **Open…** and **Export**, labelled V1, V2 and on in the order they were opened. Each keeps its own split points, Keep and Skip choices and playhead. Ctrl+Tab and Ctrl+Shift+Tab move between tabs, Ctrl+W closes one, and the mouse wheel or the bar under the tabs scrolls them. Opening a file that is open shows its tab.
+- Move with the two timeline strips, the time field (Enter to go), **−1 s / +1 s**, the inner buttons (one frame back or forward) and the outer buttons (the previous or next split point, or the start or end when there is none). Clicking the picture plays and pauses. The mouse wheel over the picture or the buttons under it moves the playhead, later toward you and earlier away from you, a tenth of what the strip under the timeline shows a notch (a second while it shows ten), at least a frame.
+- The whole recording strip shows the time and frame number beside the playhead and the length and frame count at its end, and each part's tag, P1, P2 and on: in the part's colour when it is kept, grey when it is skipped, moved beside a part too narrow to hold it. The strip under it shows ten seconds around the playhead with their keyframes, and the bubble on the whole recording strip marks them; at the start and end of the recording it stops at the edge instead of centring. The mouse wheel over either strip shows less (away from you) or more (toward you): 1, 2, 5, 10, 20 and 30 seconds, minutes and hours, then the whole recording, and the bubble grows and shrinks with it. Each recording keeps its own.
+- **Cut at: Exact frame / Keyframe** chooses where splits land. With Keyframe, the playhead and the frame buttons move from keyframe to keyframe.
+- **Split here** (S) splits at the frame shown. **Split Parts** on the right shows each part, named in its colour, with its length, range and the file it becomes; click its heading to choose which open recording to split. **Keep / Skip** (K for the part at the playhead) chooses which parts are written. Click a part to go to its start; right-click it to remove a split point or all of them.
+- **Export N parts** writes the kept parts to the folder under **Save to** (the recording's folder until you change it), as `<name>-01.mp4`, `<name>-02.mp4` and so on. A notice warns when those files already exist, and Export asks before replacing them. Progress appears when an export takes longer than a second; **Cancel** or Esc stops it and deletes the unfinished file.
+- **Join Parts**, the bar at the bottom of the right column (or J), slides up into Join mode. It lists the join in order; under it, **Add parts** has each open recording with a button for each of its parts, labelled V(n)-P(n) in two colours with a plus, and keeps its place while the list grows. A button adds that part to the end of the join; a part already in it shows a check mark with its colours faded, and right-clicking it takes it out. A part skipped in Split Parts is grey and cannot be added (one already in the join stays). Right-click a part in the list to take it out, or the parts before or after it, or all of them. A part has the same colour in both modes. **Split Parts** at the top goes back.
+- In Join mode the picture, time field, frame buttons and play work in the joined video's time, across the seams between parts. Drag a part along the timeline or in the list to move it; while you hold it, the mouse wheel scrolls the timeline and Esc puts it back. Otherwise the mouse wheel zooms the timeline about the pointer, as **−**, **Fit** and **+** do, and the thumb of the bar under it shows how much of the join is in view. The strip under that steps through the same lengths as in Split mode. Alt+Left and Alt+Right move the part at the playhead one place, and **Remove** (Delete) takes it out.
+- **Export joined video** writes the parts in the order shown as one file, `<first recording's name>-joined.mp4` in the **Save to** folder (then `-joined-02` and on), nothing re-encoded. The parts must match: the same video codec and settings, size and audio. When one does not, the caution tape under the toolbar names it, Join Parts says what differs, and Export waits until it is removed.
+- Parts recorded at different frame rates (H.264) join too. The caution tape says so and names the rate the joined video uses, chosen above the list in Join Parts: **Lowest**, **Highest** (the default) or **Custom…**, kept for next time. Every frame of every part is kept; a part recorded at another rate plays faster or slower (a 30 fps part at 60 plays at 2× speed) and without its sound, since sound cannot change speed without re-encoding. Silence fills its time, so the sound after it stays in step. The tape's × hides it until what it says changes.
+- Times show `M:SS.mmm` for recordings under an hour and `H:MM:SS.mmm` from an hour up. Typed times can be `S`, `M:SS` or `H:MM:SS`, with or without milliseconds.
+- **⋯ ▸ Export session…** saves the open recordings, with their split points, Keep and Skip choices and playheads, the tab shown, the mode and the join, to a `.json` file; **Import session…** opens one in place of what is open, asking first. A recording no longer where the session file says is looked for by name in the session file's folder, so a folder of recordings and its session file can move together; one not found, or changed since, is left out, with its parts of the join, and a message names it.
+- **⋯** has the theme (Dark unless you choose Light or Follow Windows), **Language…**, **Remember settings**, the session files, **Check for updates**, the list of keys and About.
+- **On Android**, **Open…** shows Android's file picker, where several videos can be picked at once, and a files app's **Open with** sends a video to the app. A long press does what a right-click does. Two fingers do what the mouse wheel does wherever it acts: spread apart as the wheel turned away from you, pinched together as toward you. A mouse's wheel works as on Windows. Android lets the app write only in a folder you pick, so **Export** asks for one when **Save to** has none yet. Session files are opened and saved through the same picker.
+
+</details>
+
 ## Agents
 
-An AI agent (Claude Code, Codex or any other MCP client) can use MP4 Split N Join as you do: the same commands its buttons and keys run, exact to the frame and never re-encoded.
-
-- **Without a window:** the agent starts `mp4splitnjoin.exe --mcp` itself and speaks MCP over its standard input and output. Nothing listens and nothing is installed; the program ends when the agent closes it.
-- **In your window, while you watch:** start the window with `mp4splitnjoin.exe --control`, and give the agent `mp4splitnjoin.exe --mcp --bridge`. The window then also answers that agent, and you see it open recordings, set split points, add parts and export. On Windows it listens on a named pipe that only your Windows account can open, named for your account and session. On Linux it listens on a socket in your session's private folder (`$XDG_RUNTIME_DIR`), named for your account, that only your account can open; each connecting program's account is checked too, and with no private folder `--control` refuses to listen. Either way the agent finds the window without any file; one window at a time listens (`--pipe <name>`, given to both, lets another have its own). A window started without `--control` never listens.
-- **On Android:** an agent's app on the phone or tablet binds to the app's agent service once you allow it. Android asks whether that app may split and join the videos it shares with MP4 Split N Join (the permission `levybytes.mp4snj.permission.SPLIT_AND_JOIN`), and Settings ▸ Apps takes it back. The service is `levybytes.mp4snj/.AgentService`, bound with the action `levybytes.mp4snj.MCP_BIND`, and speaks MCP `2026-07-28` over Android's Messenger: each message is one JSON-RPC message as UTF-8 bytes in the bundle's `rpc`, with `bindingVersion` 1, at most 128 KiB in and 256 KiB out, answered on the message's `replyTo` Messenger. There is no `initialize`; each request carries its protocol version and capabilities in `_meta`. It runs only while an agent's app is bound, with an app of its own without a window, as `--mcp` does, and opens no port. The agent works with the videos, session files and folders its app shares as `content://` links (`Context.grantUriPermission`); exports go there, or to the Save to folder you chose in the app.
-
-To add it, with the full path of your copy:
+Claude Code, Codex and other MCP clients can run the same commands as the window's buttons and keys. Add it with the full path of your copy:
 
 ```powershell
 claude mcp add mp4splitnjoin -- "<folder>\mp4splitnjoin.exe" --mcp
 codex mcp add mp4splitnjoin -- "<folder>\mp4splitnjoin.exe" --mcp
 claude mcp add mp4splitnjoin-window -- "<folder>\mp4splitnjoin.exe" --mcp --bridge
 ```
+
+The first two lines start the program without a window. The third connects to a window you started with `mp4splitnjoin.exe --control`, so you can watch the agent work.
 
 The tools: `command_list`, `command_run` and `command_batch` (the commands, by id: `file.open`, `split.here`, `split.skip`, `join.add`, `join.move`, `join.rate`, `export.split`, `export.join`, `session.export`, `session.import` and the others), `doc_inspect` (everything open), `video_inspect`, `frames_list` and `render_frame` (a frame as a picture); through the bridge also `ui_inspect`, `ui_elements` (the window's controls by stable id, such as `split.here`, `tabs.V2`, `join.add.V1-P2`, `join.rate.highest`, `tape.hide`), `ui_click`, `ui_drag`, `ui_key`, `ui_type` and `ui_screenshot`. Times are seconds, `1:11.767` or `frame 4307`. Exports report their progress, stop when the agent cancels them (the unfinished file is deleted), and replace a file only when given `replace: true`. Both eras of MCP work: `2026-07-28`, and the `initialize` revisions `2025-11-25`, `2025-06-18` and `2025-03-26` (on Android, `2026-07-28`). On Android the window's tools (`ui_*`) are not offered.
 
@@ -81,16 +96,22 @@ mp4splitnjoin.exe exec file.open path=D:\Videos\game.mp4 split.here at=12.5 spli
 
 The program is a window program, so in PowerShell pipe what it prints (`| Out-String`, or `| ConvertFrom-Json`) to use it in a script.
 
+<details>
+<summary>How agents connect on Windows, Linux and Android</summary>
+
+- **Without a window:** the agent starts `mp4splitnjoin.exe --mcp` itself and speaks MCP over its standard input and output. Nothing listens and nothing is installed; the program ends when the agent closes it.
+- **In your window, while you watch:** start the window with `mp4splitnjoin.exe --control`, and give the agent `mp4splitnjoin.exe --mcp --bridge`. The window then also answers that agent, and you see it open recordings, set split points, add parts and export. On Windows it listens on a named pipe that only your Windows account can open, named for your account and session. On Linux it listens on a socket in your session's private folder (`$XDG_RUNTIME_DIR`), named for your account, that only your account can open; each connecting program's account is checked too, and with no private folder `--control` refuses to listen. Either way the agent finds the window without any file; one window at a time listens (`--pipe <name>`, given to both, lets another have its own). A window started without `--control` never listens.
+- **On Android:** an agent's app on the phone or tablet binds to the app's agent service once you allow it. Android asks whether that app may split and join the videos it shares with MP4 Split N Join (the permission `levybytes.mp4snj.permission.SPLIT_AND_JOIN`), and Settings ▸ Apps takes it back. The service is `levybytes.mp4snj/.AgentService`, bound with the action `levybytes.mp4snj.MCP_BIND`, and speaks MCP `2026-07-28` over Android's Messenger: each message is one JSON-RPC message as UTF-8 bytes in the bundle's `rpc`, with `bindingVersion` 1, at most 128 KiB in and 256 KiB out, answered on the message's `replyTo` Messenger. There is no `initialize`; each request carries its protocol version and capabilities in `_meta`. It runs only while an agent's app is bound, with an app of its own without a window, as `--mcp` does, and opens no port. The agent works with the videos, session files and folders its app shares as `content://` links (`Context.grantUriPermission`); exports go there, or to the Save to folder you chose in the app.
+
+</details>
+
 ## How it works
 
-- **Cutting:** it copies the samples itself; ffmpeg is not needed.
-- **A part that starts between keyframes** starts on its exact frame: it is copied from the keyframe before it, with an MP4 edit list that starts playback on the frame.
-- **Audio tracks:** all of them are written.
-- **Seeking** lands on the exact frame at any keyframe interval.
-- **Frame steps** follow the file's real frame times.
-- **Preview:** hardware decoding (Media Foundation on Windows; VA-API, or NVIDIA's NVDEC, on Linux), software decoding where there is none, scaled on the GPU, with sound. About names the decoding in use.
-- **Output:** the index (`moov`) is in front ("fast start"), so a file plays while it downloads.
-- **Updates:** on Windows and Linux, **⋯ ▸ Check for updates** asks GitHub for this repository's latest release when you click it, and links that release's page; the program downloads nothing itself. Nothing else in the program uses the network. On Android, Google Play updates the app, Check for updates opens its Google Play page, and the app does not use the network.
+MP4 Split N Join copies the recording's samples itself and needs no ffmpeg. With **Cut at: Exact frame**, the default, a part that starts between keyframes is copied from the keyframe before it, and an MP4 edit list starts playback on the exact frame. Every audio track is written, and the index (`moov`) goes at the front of the file, so it plays while it downloads. Seeking lands on the exact frame at any keyframe interval, and frame steps follow the file's real frame times.
+
+The preview uses hardware decoding where there is some (Media Foundation on Windows; VA-API, or NVIDIA's NVDEC, on Linux) and software decoding where there is none, scaled on the GPU, with sound. About names the decoding in use. On Android the preview decodes in software for now, so playing uses more of the processor than on Windows or Linux. I plan to contribute an Android hardware decoder to [FilmCraft](https://github.com/storytold/filmcraft), the media library this app is built on, so the app can use it.
+
+On Windows and Linux, **⋯ ▸ Check for updates** asks GitHub for this repository's latest release when you click it and links that release's page; the program downloads nothing itself, and nothing else in it uses the network. On Android, Google Play updates the app, Check for updates opens its Google Play page, and the app does not use the network.
 
 **Cut at: Exact frame** is the default. **Keyframe** keeps split points on keyframes; use it when a part goes somewhere that ignores MP4 edit lists. With Exact frame, such a player shows the few frames back to the previous keyframe at the start of a part. ffmpeg, browsers, VLC and most editors honour edit lists. A joined file has one edit list entry per part, so a player that honours only the first shows those frames at each later seam. MP4 Split N Join honours every entry: a joined file opened in it plays each part from its exact frame, and splitting it again keeps exactly the frames shown.
 
@@ -138,8 +159,6 @@ python scripts\custom_lint_workflows.py    # check the workflows: pinned actions
 python scripts\custom_lint_limits.py       # check that no code file passes 512 lines, and no line 512 characters (the language packs are not held to it)
 python scripts\ci.py check                 # what the Checks workflow runs
 ```
-
-**Remember settings** in **⋯** is off at first, and then nothing is written beside the program. Turned on, the settings (last folder, save folder, cut choice, theme, language, recent recordings, window place, the frame rate for joins) and the session (the open recordings with their split points and playheads, and the join) are kept in `mp4splitnjoin.json` next to the program, next to the AppImage file on Linux and in the app's own storage on Android; the session is saved a moment after each change and when the program closes, and opens again at the next start. Turning it off deletes that file.
 
 ## Licence
 
